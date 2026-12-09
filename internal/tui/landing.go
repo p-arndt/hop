@@ -8,7 +8,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"hop/internal/sshx"
+	"github.com/p-arndt/hop/pkg/sshx"
 )
 
 func (m *model) shellLanded(msg connectedMsg) (tea.Model, tea.Cmd) {

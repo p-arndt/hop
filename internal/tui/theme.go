@@ -8,8 +8,8 @@ import (
 	"github.com/charmbracelet/lipgloss"
 	"github.com/charmbracelet/x/ansi"
 
-	"hop/internal/config"
-	"hop/internal/filebrowser"
+	"github.com/p-arndt/hop/internal/filebrowser"
+	"github.com/p-arndt/hop/pkg/config"
 )
 
 // accent is the primary highlight color, the only one the user chooses.

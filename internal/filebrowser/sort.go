@@ -6,7 +6,7 @@ import (
 	"strings"
 	"time"
 
-	"hop/internal/sftpx"
+	"github.com/p-arndt/hop/pkg/sftpx"
 )
 
 // sortMode is the order the listing is shown in; sortName is the zero value because it is what List already returns.

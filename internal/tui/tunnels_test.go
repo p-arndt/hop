@@ -4,8 +4,8 @@ import (
 	"strings"
 	"testing"
 
-	"hop/internal/sshx"
-	"hop/internal/store"
+	"github.com/p-arndt/hop/pkg/sshx"
+	"github.com/p-arndt/hop/pkg/store"
 )
 
 func TestTunnelManagerAddsEditsAndDeletesDefinition(t *testing.T) {

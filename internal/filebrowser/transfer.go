@@ -12,7 +12,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/lipgloss"
 
-	"hop/internal/pathx"
+	"github.com/p-arndt/hop/pkg/pathx"
 )
 
 // transferInterval also paces the indeterminate bar: one cell per tick.

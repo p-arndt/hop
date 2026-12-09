@@ -9,8 +9,8 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"hop/internal/keys"
-	"hop/internal/sshx"
+	"github.com/p-arndt/hop/internal/keys"
+	"github.com/p-arndt/hop/pkg/sshx"
 )
 
 // drawerLandedMsg delivers the panel's shell, or why it could not start.

@@ -6,7 +6,7 @@ import (
 
 	"github.com/charmbracelet/lipgloss"
 
-	"hop/internal/config"
+	"github.com/p-arndt/hop/pkg/config"
 )
 
 // settingsModel opens the popover on an isolated config file.

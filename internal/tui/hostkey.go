@@ -6,7 +6,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/lipgloss"
 
-	"hop/internal/sshx"
+	"github.com/p-arndt/hop/pkg/sshx"
 )
 
 // hostKeyAction is which dial to retry once the user trusts a first-contact host key.

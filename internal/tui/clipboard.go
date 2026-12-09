@@ -5,8 +5,8 @@ package tui
 // goroutine, so the setting is read through an atomic and nothing here touches the model.
 
 import (
-	"hop/internal/clipboard"
-	"hop/internal/terminal"
+	"github.com/p-arndt/hop/internal/clipboard"
+	"github.com/p-arndt/hop/internal/terminal"
 )
 
 // applyClipboard brings the panes' view of the setting in line with the config.

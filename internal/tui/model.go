@@ -8,10 +8,10 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"hop/internal/config"
-	"hop/internal/filebrowser"
-	"hop/internal/keys"
-	"hop/internal/store"
+	"github.com/p-arndt/hop/internal/filebrowser"
+	"github.com/p-arndt/hop/internal/keys"
+	"github.com/p-arndt/hop/pkg/config"
+	"github.com/p-arndt/hop/pkg/store"
 )
 
 // statusKind is carried alongside the text so a status's color is never sniffed back out of it.

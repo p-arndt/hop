@@ -8,9 +8,9 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"hop/internal/keys"
+	"github.com/p-arndt/hop/internal/keys"
 
-	"hop/internal/store"
+	"github.com/p-arndt/hop/pkg/store"
 )
 
 // A dropped session is marked dead and left on screen, so the panes keep the last screen the

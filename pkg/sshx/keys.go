@@ -9,7 +9,7 @@ import (
 
 	"golang.org/x/crypto/ssh"
 
-	"hop/internal/pathx"
+	"github.com/p-arndt/hop/pkg/pathx"
 )
 
 // defaultKeyNames are the private keys OpenSSH tries when a host names no IdentityFile, in its order.

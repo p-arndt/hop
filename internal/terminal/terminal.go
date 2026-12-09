@@ -14,7 +14,7 @@ import (
 	"github.com/charmbracelet/x/ansi"
 	"github.com/charmbracelet/x/vt"
 
-	"hop/internal/sshx"
+	"github.com/p-arndt/hop/pkg/sshx"
 )
 
 // paneWriter routes emulator auto-responses through the queue, so one cannot land

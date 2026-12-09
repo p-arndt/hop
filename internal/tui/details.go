@@ -7,9 +7,9 @@ import (
 
 	"github.com/charmbracelet/lipgloss"
 
-	"hop/internal/config"
-	"hop/internal/keys"
-	"hop/internal/store"
+	"github.com/p-arndt/hop/internal/keys"
+	"github.com/p-arndt/hop/pkg/config"
+	"github.com/p-arndt/hop/pkg/store"
 )
 
 // detailsMaxW keeps the two fact columns close enough to still read as pairs.

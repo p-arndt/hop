@@ -9,8 +9,8 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"hop/internal/sshx"
-	"hop/internal/terminal"
+	"github.com/p-arndt/hop/internal/terminal"
+	"github.com/p-arndt/hop/pkg/sshx"
 )
 
 // stalledStdin is a far end that never reads: every write parks forever.

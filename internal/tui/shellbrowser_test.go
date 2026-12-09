@@ -7,11 +7,11 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"hop/internal/filebrowser"
-	"hop/internal/filebrowser/fbtest"
-	"hop/internal/sftpx"
-	"hop/internal/sshx"
-	"hop/internal/store"
+	"github.com/p-arndt/hop/internal/filebrowser"
+	"github.com/p-arndt/hop/internal/filebrowser/fbtest"
+	"github.com/p-arndt/hop/pkg/sftpx"
+	"github.com/p-arndt/hop/pkg/sshx"
+	"github.com/p-arndt/hop/pkg/store"
 )
 
 // startedBrowser records the directory a new browser was asked to start in.

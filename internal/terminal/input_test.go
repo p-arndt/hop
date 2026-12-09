@@ -10,7 +10,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"hop/internal/sshx"
+	"github.com/p-arndt/hop/pkg/sshx"
 )
 
 // stalledWriter is a far end that has stopped reading: every write parks until released.

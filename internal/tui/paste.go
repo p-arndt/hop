@@ -13,7 +13,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"hop/internal/terminal"
+	"github.com/p-arndt/hop/internal/terminal"
 )
 
 // handlePaste routes a paste to whichever mode owns the keyboard: a clipboard is text, not

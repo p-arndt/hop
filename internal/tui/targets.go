@@ -13,7 +13,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"hop/internal/store"
+	"github.com/p-arndt/hop/pkg/store"
 )
 
 type targetKind int

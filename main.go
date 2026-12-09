@@ -9,11 +9,11 @@ import (
 	"strconv"
 	"strings"
 
-	"hop/internal/buildinfo"
-	"hop/internal/sshx"
-	"hop/internal/store"
-	"hop/internal/tui"
-	"hop/internal/update"
+	"github.com/p-arndt/hop/internal/buildinfo"
+	"github.com/p-arndt/hop/internal/tui"
+	"github.com/p-arndt/hop/internal/update"
+	"github.com/p-arndt/hop/pkg/sshx"
+	"github.com/p-arndt/hop/pkg/store"
 )
 
 func main() {

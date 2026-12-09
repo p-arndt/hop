@@ -3,7 +3,7 @@ package tui
 import (
 	tea "charm.land/bubbletea/v2"
 
-	"hop/internal/terminal"
+	"github.com/p-arndt/hop/internal/terminal"
 )
 
 // A pane honours the remote program's cursor shape and hidden state on its own

@@ -7,7 +7,7 @@ import (
 
 	"github.com/charmbracelet/x/ansi"
 
-	"hop/internal/sshx"
+	"github.com/p-arndt/hop/pkg/sshx"
 )
 
 // placesModel is switchModel with more open on ha: a browser at /srv and two editor tabs.

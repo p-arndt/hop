@@ -7,9 +7,9 @@ import (
 	"testing"
 	"time"
 
-	"hop/internal/filebrowser"
-	"hop/internal/sshx"
-	"hop/internal/terminal"
+	"github.com/p-arndt/hop/internal/filebrowser"
+	"github.com/p-arndt/hop/internal/terminal"
+	"github.com/p-arndt/hop/pkg/sshx"
 )
 
 // scrolledShell is a model on "web" whose shell pane has real history, so enterScrollback

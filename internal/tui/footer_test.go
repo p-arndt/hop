@@ -11,9 +11,9 @@ import (
 
 	"github.com/charmbracelet/lipgloss"
 
-	"hop/internal/config"
-	"hop/internal/store"
-	"hop/internal/terminal"
+	"github.com/p-arndt/hop/internal/terminal"
+	"github.com/p-arndt/hop/pkg/config"
+	"github.com/p-arndt/hop/pkg/store"
 )
 
 // footerModes builds one model per mode the footer has a legend for.

@@ -7,9 +7,9 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"hop/internal/config"
-	"hop/internal/keys"
-	"hop/internal/store"
+	"github.com/p-arndt/hop/internal/keys"
+	"github.com/p-arndt/hop/pkg/config"
+	"github.com/p-arndt/hop/pkg/store"
 )
 
 // namedKeys are the keys whose name is not the character they type.

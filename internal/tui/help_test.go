@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"hop/internal/keys"
+	"github.com/p-arndt/hop/internal/keys"
 )
 
 // helpModel is a model with hop's default keyboard and the vim keys on.

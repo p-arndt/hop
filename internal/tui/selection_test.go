@@ -10,8 +10,8 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"hop/internal/sshx"
-	"hop/internal/terminal"
+	"github.com/p-arndt/hop/internal/terminal"
+	"github.com/p-arndt/hop/pkg/sshx"
 )
 
 // selModel builds a focused shell on a pane that has printed text, with the clipboard writer stubbed.

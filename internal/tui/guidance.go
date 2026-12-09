@@ -5,7 +5,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"hop/internal/config"
+	"github.com/p-arndt/hop/pkg/config"
 )
 
 // guidanceUI is the first-run question's state. It is asked once, on an install with no

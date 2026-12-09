@@ -5,8 +5,8 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"hop/internal/keys"
-	"hop/internal/terminal"
+	"github.com/p-arndt/hop/internal/keys"
+	"github.com/p-arndt/hop/internal/terminal"
 )
 
 const doubleClickWindow = 400 * time.Millisecond

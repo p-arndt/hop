@@ -14,9 +14,9 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/lipgloss"
 
-	"hop/internal/keys"
-	"hop/internal/pathx"
-	"hop/internal/sftpx"
+	"github.com/p-arndt/hop/internal/keys"
+	"github.com/p-arndt/hop/pkg/pathx"
+	"github.com/p-arndt/hop/pkg/sftpx"
 )
 
 // ---- palette (matches hop's look) ----

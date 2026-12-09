@@ -15,8 +15,8 @@ import (
 	"sync/atomic"
 	"time"
 
-	"hop/internal/pathx"
-	"hop/internal/store"
+	"github.com/p-arndt/hop/pkg/pathx"
+	"github.com/p-arndt/hop/pkg/store"
 )
 
 // proxyStderrLimit caps retained stderr so a runaway program cannot eat memory.

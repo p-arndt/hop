@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"hop/internal/sftpx"
+	"github.com/p-arndt/hop/pkg/sftpx"
 )
 
 // sortFixture disagrees with the name order on size and age, and ties one pair on both.

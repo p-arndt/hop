@@ -8,8 +8,8 @@ import (
 
 	"github.com/charmbracelet/lipgloss"
 
-	"hop/internal/sshx"
-	"hop/internal/store"
+	"github.com/p-arndt/hop/pkg/sshx"
+	"github.com/p-arndt/hop/pkg/store"
 )
 
 // challenge builds a one-question, non-echoing challenge.

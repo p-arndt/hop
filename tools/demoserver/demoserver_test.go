@@ -10,9 +10,9 @@ import (
 
 	"golang.org/x/crypto/ssh"
 
-	"hop/internal/sftpx"
-	"hop/internal/sshx"
-	"hop/internal/store"
+	"github.com/p-arndt/hop/pkg/sftpx"
+	"github.com/p-arndt/hop/pkg/sshx"
+	"github.com/p-arndt/hop/pkg/store"
 )
 
 // start brings the demo server up on a loopback port and returns a connected hop SSH client.

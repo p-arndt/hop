@@ -10,7 +10,7 @@ import (
 	"strings"
 	"time"
 
-	"hop/internal/sshx"
+	"github.com/p-arndt/hop/pkg/sshx"
 )
 
 // Cwd is the shell's directory as last reported over OSC 7, or "" if none has been.

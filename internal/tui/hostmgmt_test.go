@@ -7,8 +7,8 @@ import (
 
 	"github.com/charmbracelet/lipgloss"
 
-	"hop/internal/config"
-	"hop/internal/store"
+	"github.com/p-arndt/hop/pkg/config"
+	"github.com/p-arndt/hop/pkg/store"
 )
 
 // hostMgmtModel builds a navigation-mode model backed by a real temp-file store.

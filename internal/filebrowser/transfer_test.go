@@ -10,8 +10,8 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"hop/internal/keys"
-	"hop/internal/sftpx"
+	"github.com/p-arndt/hop/internal/keys"
+	"github.com/p-arndt/hop/pkg/sftpx"
 )
 
 // withMoved stamps a transfer with the byte count the copy goroutine would have reported.

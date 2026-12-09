@@ -8,7 +8,7 @@ import (
 	"strconv"
 	"sync"
 
-	"hop/internal/store"
+	"github.com/p-arndt/hop/pkg/store"
 )
 
 // Tunnel is one running local or remote TCP forward; Close releases the listener and every accepted connection.

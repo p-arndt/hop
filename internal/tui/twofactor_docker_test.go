@@ -9,8 +9,8 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"hop/internal/dockerenv"
-	"hop/internal/store"
+	"github.com/p-arndt/hop/internal/dockerenv"
+	"github.com/p-arndt/hop/pkg/store"
 )
 
 // End-to-end 2FA against a real OpenSSH + pam_google_authenticator container:

@@ -8,7 +8,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/lipgloss"
 
-	"hop/internal/pathx"
+	"github.com/p-arndt/hop/pkg/pathx"
 )
 
 // importUI is the SSH-config import card's state.

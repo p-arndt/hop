@@ -1,7 +1,7 @@
 package tui
 
 // Aliased: the tui package has an action type of its own (actions.go).
-import actionpkg "hop/internal/action"
+import actionpkg "github.com/p-arndt/hop/internal/action"
 
 // openVSCode is a variable so a test can observe the path hop asks VS Code to open.
 var openVSCode = actionpkg.OpenVSCodeRemote

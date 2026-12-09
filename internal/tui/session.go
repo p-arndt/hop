@@ -6,10 +6,10 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"hop/internal/filebrowser"
-	"hop/internal/sshx"
-	"hop/internal/store"
-	"hop/internal/terminal"
+	"github.com/p-arndt/hop/internal/filebrowser"
+	"github.com/p-arndt/hop/internal/terminal"
+	"github.com/p-arndt/hop/pkg/sshx"
+	"github.com/p-arndt/hop/pkg/store"
 )
 
 // session bundles an SSH client with the shells, browser and editors on it; any of them may be absent.

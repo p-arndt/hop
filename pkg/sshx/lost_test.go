@@ -13,7 +13,7 @@ import (
 	"github.com/skeema/knownhosts"
 	"golang.org/x/crypto/ssh"
 
-	"hop/internal/store"
+	"github.com/p-arndt/hop/pkg/store"
 )
 
 // lostWait is how long a test gives a connection to notice it has gone.

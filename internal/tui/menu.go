@@ -6,7 +6,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/lipgloss"
 
-	"hop/internal/keys"
+	"github.com/p-arndt/hop/internal/keys"
 )
 
 // menuUI captures alias and items at open time, so a list reordering underneath cannot

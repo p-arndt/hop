@@ -5,7 +5,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"hop/internal/store"
+	"github.com/p-arndt/hop/pkg/store"
 )
 
 // confirmUI is the confirmation card's state: the host to delete, or the editor tab to

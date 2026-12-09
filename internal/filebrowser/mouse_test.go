@@ -3,8 +3,8 @@ package filebrowser
 import (
 	"testing"
 
-	"hop/internal/keys"
-	"hop/internal/sftpx"
+	"github.com/p-arndt/hop/internal/keys"
+	"github.com/p-arndt/hop/pkg/sftpx"
 )
 
 // RowAt runs View's layout backwards, and the rows past the listing hold no entry.

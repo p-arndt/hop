@@ -4,7 +4,7 @@ package fbtest
 import (
 	"errors"
 
-	"hop/internal/sftpx"
+	"github.com/p-arndt/hop/pkg/sftpx"
 )
 
 // Stub implements filebrowser.Client and does nothing on purpose; embed and override.

@@ -6,14 +6,13 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"hop/internal/store"
+	"github.com/p-arndt/hop/pkg/store"
 )
 
 // What a German layout's AltGr+q arrives as under v2: the console composes the character
 // and reports it as itself, with no modifier and no phantom key ahead of it. Under v1 it
 // arrived as an alt chord preceded by the NUL key-downs of ctrl and alt, which is what
-// internal/tui/altgr.go existed to undo — see issue #17 and the ledger entry on password
-// prompts.
+// internal/tui/altgr.go existed to undo — see issue #17.
 func composedAt() tea.KeyPressMsg {
 	return tea.KeyPressMsg{Code: '@', Text: "@"}
 }

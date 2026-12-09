@@ -9,8 +9,8 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/lipgloss"
 
-	"hop/internal/keys"
-	"hop/internal/sftpx"
+	"github.com/p-arndt/hop/internal/keys"
+	"github.com/p-arndt/hop/pkg/sftpx"
 )
 
 var ansiRE = regexp.MustCompile(`\x1b\[[0-9;]*m`)

@@ -4,8 +4,8 @@ import (
 	"strings"
 	"testing"
 
-	"hop/internal/config"
-	"hop/internal/terminal"
+	"github.com/p-arndt/hop/internal/terminal"
+	"github.com/p-arndt/hop/pkg/config"
 )
 
 // blinkModel has two panes on one host and one on another.

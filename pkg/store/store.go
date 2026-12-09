@@ -14,7 +14,7 @@ import (
 
 	"github.com/kevinburke/ssh_config"
 
-	"hop/internal/config"
+	"github.com/p-arndt/hop/pkg/config"
 )
 
 type Host struct {

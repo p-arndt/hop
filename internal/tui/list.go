@@ -13,8 +13,8 @@ import (
 
 	"github.com/charmbracelet/lipgloss"
 
-	"hop/internal/keys"
-	"hop/internal/store"
+	"github.com/p-arndt/hop/internal/keys"
+	"github.com/p-arndt/hop/pkg/store"
 )
 
 // listRow is one drawn row: a section heading, a host whose fi indexes m.filtered, or — with

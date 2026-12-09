@@ -6,9 +6,9 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/lipgloss"
 
-	"hop/internal/config"
-	"hop/internal/filebrowser"
-	"hop/internal/keys"
+	"github.com/p-arndt/hop/internal/filebrowser"
+	"github.com/p-arndt/hop/internal/keys"
+	"github.com/p-arndt/hop/pkg/config"
 )
 
 type swatch struct {

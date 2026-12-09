@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"hop/internal/keys"
+	"github.com/p-arndt/hop/internal/keys"
 )
 
 // Guards docs/*.md drifting from the key registry: every bound key must be named in docs/.

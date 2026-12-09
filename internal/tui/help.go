@@ -5,7 +5,7 @@ import (
 
 	"github.com/charmbracelet/lipgloss"
 
-	"hop/internal/keys"
+	"github.com/p-arndt/hop/internal/keys"
 )
 
 // helpSection is one group of bindings in the help card; owner is the mode it leads with.

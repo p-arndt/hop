@@ -3,7 +3,7 @@ package tui
 import (
 	"strings"
 
-	"hop/internal/terminal"
+	"github.com/p-arndt/hop/internal/terminal"
 )
 
 // selection is the drag in progress, or the one just made; anchor and head are in the

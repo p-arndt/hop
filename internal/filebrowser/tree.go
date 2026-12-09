@@ -4,7 +4,7 @@ import (
 	"path"
 	"strings"
 
-	"hop/internal/sftpx"
+	"github.com/p-arndt/hop/pkg/sftpx"
 )
 
 // node is one entry in the tree; loaded is what tells an empty directory from an unread one.

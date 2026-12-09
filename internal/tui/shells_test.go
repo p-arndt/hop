@@ -4,9 +4,9 @@ import (
 	"path/filepath"
 	"testing"
 
-	"hop/internal/filebrowser"
-	"hop/internal/sshx"
-	"hop/internal/store"
+	"github.com/p-arndt/hop/internal/filebrowser"
+	"github.com/p-arndt/hop/pkg/sshx"
+	"github.com/p-arndt/hop/pkg/store"
 )
 
 // testStore opens an empty store on a throwaway database.

@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	"hop/internal/keys"
-	"hop/internal/sftpx"
+	"github.com/p-arndt/hop/internal/keys"
+	"github.com/p-arndt/hop/pkg/sftpx"
 )
 
 // dirClient lists a different set of entries per directory, which the flat fakeClient cannot.

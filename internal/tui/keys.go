@@ -7,7 +7,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"hop/internal/keys"
+	"github.com/p-arndt/hop/internal/keys"
 )
 
 // handleKey routes a key to whichever mode owns the keyboard, most modal first.

@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"hop/internal/store"
+	"github.com/p-arndt/hop/pkg/store"
 )
 
 func TestRenderStripsControlSequencesFromHostFields(t *testing.T) {

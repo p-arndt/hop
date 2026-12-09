@@ -3,8 +3,8 @@ package tui
 import (
 	"time"
 
-	"hop/internal/filebrowser"
-	"hop/internal/sshx"
+	"github.com/p-arndt/hop/internal/filebrowser"
+	"github.com/p-arndt/hop/pkg/sshx"
 )
 
 // redrawMsg fires when a live pane has parsed new server output.

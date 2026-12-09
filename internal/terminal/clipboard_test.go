@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"hop/internal/sshx"
+	"github.com/p-arndt/hop/pkg/sshx"
 )
 
 // osc52 builds the sequence a remote program emits to put text on the clipboard.

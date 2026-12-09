@@ -12,7 +12,7 @@ import '.just/go.just'
 import '.just/release.just'
 
 BIN_NAME := "hop"
-BUILDINFO_PKG := "hop/internal/buildinfo"
+BUILDINFO_PKG := "github.com/p-arndt/hop/internal/buildinfo"
 
 # Build this checkout and put it on the PATH: /usr/local/bin when writable and
 # ~/.local/bin otherwise (or $HOP_INSTALL_DIR) on unix, %LOCALAPPDATA%\Programs\hop

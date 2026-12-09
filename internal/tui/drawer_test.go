@@ -6,8 +6,8 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"hop/internal/sftpx"
-	"hop/internal/sshx"
+	"github.com/p-arndt/hop/pkg/sftpx"
+	"github.com/p-arndt/hop/pkg/sshx"
 )
 
 // stubDrawer records where the panel was asked to start and lands it with a fake pane.

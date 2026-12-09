@@ -9,12 +9,12 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"hop/internal/filebrowser"
-	"hop/internal/keys"
-	"hop/internal/sftpx"
-	"hop/internal/sshx"
-	"hop/internal/store"
-	"hop/internal/terminal"
+	"github.com/p-arndt/hop/internal/filebrowser"
+	"github.com/p-arndt/hop/internal/keys"
+	"github.com/p-arndt/hop/internal/terminal"
+	"github.com/p-arndt/hop/pkg/sftpx"
+	"github.com/p-arndt/hop/pkg/sshx"
+	"github.com/p-arndt/hop/pkg/store"
 )
 
 // errFakeEditor stands in for whatever the remote said when an editor would not start.

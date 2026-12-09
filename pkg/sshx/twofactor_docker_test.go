@@ -9,8 +9,8 @@ import (
 	"testing"
 	"time"
 
-	"hop/internal/dockerenv"
-	"hop/internal/store"
+	"github.com/p-arndt/hop/internal/dockerenv"
+	"github.com/p-arndt/hop/pkg/store"
 )
 
 // End-to-end authentication against a real sshd with pam_google_authenticator, in Docker.

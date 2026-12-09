@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"hop/internal/dockerenv"
+	"github.com/p-arndt/hop/internal/dockerenv"
 )
 
 // A host's default directory end to end: HOP_DOCKER_E2E=1 go test ./internal/tui/ -run StartDirE2E

@@ -1,4 +1,4 @@
-module hop
+module github.com/p-arndt/hop
 
 go 1.26.4
 

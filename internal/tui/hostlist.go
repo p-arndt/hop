@@ -9,7 +9,7 @@ import (
 
 	"github.com/sahilm/fuzzy"
 
-	"hop/internal/store"
+	"github.com/p-arndt/hop/pkg/store"
 )
 
 // reloadHosts re-reads the host list; a read failure leaves the list hop already has.

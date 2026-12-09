@@ -6,13 +6,13 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"hop/internal/buildinfo"
-	"hop/internal/filebrowser"
-	"hop/internal/sftpx"
-	"hop/internal/sshx"
-	"hop/internal/store"
-	"hop/internal/terminal"
-	"hop/internal/update"
+	"github.com/p-arndt/hop/internal/buildinfo"
+	"github.com/p-arndt/hop/internal/filebrowser"
+	"github.com/p-arndt/hop/internal/terminal"
+	"github.com/p-arndt/hop/internal/update"
+	"github.com/p-arndt/hop/pkg/sftpx"
+	"github.com/p-arndt/hop/pkg/sshx"
+	"github.com/p-arndt/hop/pkg/store"
 )
 
 // waitForOutput re-arms on every redraw, so there is always exactly one subscriber.

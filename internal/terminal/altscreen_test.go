@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"hop/internal/sshx"
+	"github.com/p-arndt/hop/pkg/sshx"
 )
 
 // nopWriteCloser adapts a plain writer to the io.WriteCloser a Session wants.

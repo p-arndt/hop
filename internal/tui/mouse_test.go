@@ -9,13 +9,13 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"hop/internal/config"
-	"hop/internal/filebrowser"
-	"hop/internal/filebrowser/fbtest"
-	"hop/internal/sftpx"
-	"hop/internal/sshx"
-	"hop/internal/store"
-	"hop/internal/terminal"
+	"github.com/p-arndt/hop/internal/filebrowser"
+	"github.com/p-arndt/hop/internal/filebrowser/fbtest"
+	"github.com/p-arndt/hop/internal/terminal"
+	"github.com/p-arndt/hop/pkg/config"
+	"github.com/p-arndt/hop/pkg/sftpx"
+	"github.com/p-arndt/hop/pkg/sshx"
+	"github.com/p-arndt/hop/pkg/store"
 )
 
 // newMouseModel builds a model with n hosts and the keyboard in a docked 32-column sidebar.

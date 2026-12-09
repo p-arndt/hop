@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"hop/internal/config"
+	"github.com/p-arndt/hop/pkg/config"
 )
 
 // isolateConfig points os.UserConfigDir at a throwaway directory.

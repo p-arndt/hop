@@ -11,7 +11,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"hop/internal/sftpx"
+	"github.com/p-arndt/hop/pkg/sftpx"
 )
 
 // key builds the tea.KeyPressMsg whose String() is name, for the keys the browser binds.

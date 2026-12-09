@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"time"
 
-	"hop/internal/dockerenv"
+	"github.com/p-arndt/hop/internal/dockerenv"
 )
 
 func main() {

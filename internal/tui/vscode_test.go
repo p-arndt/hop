@@ -7,9 +7,9 @@ import (
 	"testing"
 	"time"
 
-	"hop/internal/sshx"
-	"hop/internal/store"
-	"hop/internal/terminal"
+	"github.com/p-arndt/hop/internal/terminal"
+	"github.com/p-arndt/hop/pkg/sshx"
+	"github.com/p-arndt/hop/pkg/store"
 )
 
 type opened struct {

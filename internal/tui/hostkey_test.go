@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	"hop/internal/sshx"
-	"hop/internal/store"
+	"github.com/p-arndt/hop/pkg/sshx"
+	"github.com/p-arndt/hop/pkg/store"
 )
 
 // unknownKeyErr wraps an *sshx.UnknownHostKeyError the way a real dial does.

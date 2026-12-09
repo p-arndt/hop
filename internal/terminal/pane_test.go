@@ -14,7 +14,7 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"golang.org/x/crypto/ssh"
 
-	"hop/internal/sshx"
+	"github.com/p-arndt/hop/pkg/sshx"
 )
 
 // newSigner generates a fresh ed25519 ssh.Signer for the in-process test server.

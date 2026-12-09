@@ -8,8 +8,8 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
-	"hop/internal/dockerenv"
-	"hop/internal/store"
+	"github.com/p-arndt/hop/internal/dockerenv"
+	"github.com/p-arndt/hop/pkg/store"
 )
 
 // The VS Code binding's working-directory half, end to end against real shells; only the

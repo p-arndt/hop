@@ -8,11 +8,11 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"github.com/charmbracelet/x/ansi"
 
-	"hop/internal/filebrowser"
-	"hop/internal/filebrowser/fbtest"
-	"hop/internal/sftpx"
-	"hop/internal/sshx"
-	"hop/internal/store"
+	"github.com/p-arndt/hop/internal/filebrowser"
+	"github.com/p-arndt/hop/internal/filebrowser/fbtest"
+	"github.com/p-arndt/hop/pkg/sftpx"
+	"github.com/p-arndt/hop/pkg/sshx"
+	"github.com/p-arndt/hop/pkg/store"
 )
 
 // ---- the two columns ----

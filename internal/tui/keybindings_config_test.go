@@ -4,8 +4,8 @@ import (
 	"strings"
 	"testing"
 
-	"hop/internal/config"
-	"hop/internal/keys"
+	"github.com/p-arndt/hop/internal/keys"
+	"github.com/p-arndt/hop/pkg/config"
 )
 
 func TestApplyKeybindings(t *testing.T) {

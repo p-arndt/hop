@@ -4,8 +4,8 @@ import (
 	"strings"
 	"testing"
 
-	"hop/internal/keys"
-	"hop/internal/sftpx"
+	"github.com/p-arndt/hop/internal/keys"
+	"github.com/p-arndt/hop/pkg/sftpx"
 )
 
 func TestGoToReRootsTheTreeAtTheDirectory(t *testing.T) {
