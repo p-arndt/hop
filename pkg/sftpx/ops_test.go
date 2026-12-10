@@ -119,3 +119,27 @@ func TestWriteFileReplacesAndKeepsMode(t *testing.T) {
 		t.Error("WriteFile over a directory succeeded")
 	}
 }
+
+// TestPrivateTempIsOwnerOnlyAndExclusive checks the temp file used by WriteFile: it must be
+// 0600 before any content is written, and an existing path must never be reused.
+func TestPrivateTempIsOwnerOnlyAndExclusive(t *testing.T) {
+	c, dir := newTestClient(t, "privtmp")
+	tmp := path.Join(dir, ".secret.txt.1.tmp")
+
+	f, err := c.openPrivateTemp(tmp)
+	if err != nil {
+		t.Fatalf("openPrivateTemp: %v", err)
+	}
+	f.Close()
+
+	if runtime.GOOS != "windows" {
+		fi, err := c.sc.Stat(tmp)
+		if err != nil || fi.Mode().Perm() != 0o600 {
+			t.Fatalf("temp mode = %v, %v; want 0600", fi.Mode().Perm(), err)
+		}
+	}
+	if f, err := c.openPrivateTemp(tmp); err == nil {
+		f.Close()
+		t.Error("openPrivateTemp reused an existing path")
+	}
+}

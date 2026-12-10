@@ -8,6 +8,8 @@ import (
 	"path"
 	"strings"
 	"time"
+
+	"github.com/pkg/sftp"
 )
 
 var (
@@ -138,6 +140,7 @@ func (c *Client) WriteFile(p string, data []byte) error {
 		return err
 	}
 	mode := os.FileMode(0o644)
+	var orig *sftp.FileStat
 	if fi, err := c.sc.Lstat(p); err == nil {
 		if fi.IsDir() {
 			return fmt.Errorf("sftpx: write %s: is a directory", p)
@@ -146,11 +149,32 @@ func (c *Client) WriteFile(p string, data []byte) error {
 			return c.writeInPlace(p, data)
 		}
 		mode = fi.Mode().Perm()
+		orig, _ = fi.Sys().(*sftp.FileStat)
 	}
 
 	tmp := path.Join(path.Dir(p), fmt.Sprintf(".%s.%d.tmp", path.Base(p), time.Now().UnixNano()))
-	if err := c.writeInPlace(tmp, data); err != nil {
-		return err
+	f, err := c.openPrivateTemp(tmp)
+	if err != nil {
+		// Without a private temp file the content must not sit in a world-readable one.
+		// Write in place instead; an existing file keeps its own mode while it is truncated.
+		if err := c.writeInPlace(p, data); err != nil {
+			return err
+		}
+		return c.sc.Chmod(p, mode)
+	}
+	if _, err := f.Write(data); err != nil {
+		f.Close()
+		_ = c.sc.Remove(tmp)
+		return fmt.Errorf("sftpx: write %s: %w", tmp, err)
+	}
+	if err := f.Close(); err != nil {
+		_ = c.sc.Remove(tmp)
+		return fmt.Errorf("sftpx: write %s: %w", tmp, err)
+	}
+	// Ownership first: chown can clear setuid/setgid bits, so the mode is set after it.
+	// Non-root users cannot chown to other owners, so a failure here is ignored.
+	if orig != nil {
+		_ = c.sc.Chown(tmp, int(orig.UID), int(orig.GID))
 	}
 	if err := c.sc.Chmod(tmp, mode); err != nil {
 		_ = c.sc.Remove(tmp)
@@ -169,6 +193,22 @@ func (c *Client) WriteFile(p string, data []byte) error {
 		}
 	}
 	return nil
+}
+
+// openPrivateTemp creates p exclusively (O_EXCL, so an existing file or symlink is refused)
+// and restricts it to its owner before any content is written. The server creates the file
+// with its default mode, so the chmod through the open handle is the first step.
+func (c *Client) openPrivateTemp(p string) (*sftp.File, error) {
+	f, err := c.sc.OpenFile(p, os.O_WRONLY|os.O_CREATE|os.O_EXCL)
+	if err != nil {
+		return nil, fmt.Errorf("sftpx: create %s: %w", p, err)
+	}
+	if err := f.Chmod(0o600); err != nil {
+		f.Close()
+		_ = c.sc.Remove(p)
+		return nil, fmt.Errorf("sftpx: chmod %s: %w", p, err)
+	}
+	return f, nil
 }
 
 func (c *Client) writeInPlace(p string, data []byte) error {
