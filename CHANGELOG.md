@@ -4,6 +4,13 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project
 follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 0.14.2 - 2026-12-10
+
+### Fixed
+
+- Behind a ProxyJump, the password or code prompt names the host that is actually asking, so a jump host can no longer pose as the target
+- Saving a file over SFTP no longer leaves its content briefly readable by other users on the server: the temp file is private before anything is written, and keeps the original's owner
+
 ## 0.14.1 - 2026-12-10
 
 ### Changed
