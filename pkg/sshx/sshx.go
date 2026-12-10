@@ -243,7 +243,7 @@ func ConnectTrusting(h store.Host, fingerprint string, p Prompter) (*Client, err
 }
 
 func connect(h store.Host, trustedFP string, p Prompter) (*Client, error) {
-	return connectTrust(h, &dialState{fingerprint: trustedFP}, p)
+	return connectTrust(h, &dialState{fingerprint: trustedFP}, p, false)
 }
 
 const maxJumpDepth = 10
@@ -278,12 +278,8 @@ func (d *dialState) take() string {
 	return d.fingerprint
 }
 
-func connectTrust(h store.Host, trust *dialState, p Prompter) (*Client, error) {
-	auths, err := authMethods(h, p)
-	if err != nil {
-		return nil, err
-	}
-
+// connectTrust dials h; jump marks a ProxyJump bastion, so its challenges say so.
+func connectTrust(h store.Host, trust *dialState, p Prompter, jump bool) (*Client, error) {
 	username := h.User
 	if username == "" {
 		username = currentUsername()
@@ -294,6 +290,12 @@ func connectTrust(h store.Host, trust *dialState, p Prompter) (*Client, error) {
 		port = 22
 	}
 	addr := net.JoinHostPort(h.HostName, fmt.Sprintf("%d", port))
+
+	p = identifyHop(p, username, addr, jump)
+	auths, err := authMethods(h, p)
+	if err != nil {
+		return nil, err
+	}
 
 	db, khPath, err := hostKeyDB()
 	if err != nil {
@@ -350,7 +352,7 @@ func dialViaJump(h store.Host, addr string, trust *dialState, cfg *ssh.ClientCon
 		return nil, err
 	}
 
-	bastion, err := connectTrust(bh, trust, p)
+	bastion, err := connectTrust(bh, trust, p, true)
 	if err != nil {
 		return nil, fmt.Errorf("sshx: proxy jump via %s: %w", j.Host, err)
 	}

@@ -20,11 +20,21 @@ type Question struct {
 	Echo bool
 }
 
-// Challenge is one round of interactive authentication; Name and Instruction come off the wire and are untrusted text.
+// Challenge is one round of interactive authentication; Name, Instruction and Questions' Text come off the wire and are untrusted text.
+//
+// User, Host and Jump say which hop is asking and are set by sshx from the dial itself, never from the server, so they are trusted.
+// A ProxyJump dial authenticates the bastion first and the target second, both through the same Prompter; check Jump and Host
+// before showing a secret, so the user is never asked for the target's password by a bastion.
 type Challenge struct {
 	Name        string
 	Instruction string
 	Questions   []Question
+	// User is the login name sent to this hop.
+	User string
+	// Host is the address this hop is dialed on, HostName:port, the one its host key is checked against.
+	Host string
+	// Jump is true when this hop is a ProxyJump bastion rather than the final target.
+	Jump bool
 }
 
 // Prompter answers a challenge; Ask blocks inside the handshake, since a one-time code cannot be replayed on a second dial.
@@ -59,6 +69,29 @@ func (s *stickyCancel) Ask(c Challenge) ([]string, error) {
 		s.mu.Unlock()
 	}
 	return answers, err
+}
+
+// hopPrompter stamps the dialed hop's identity onto every challenge before the caller's Prompter sees it.
+type hopPrompter struct {
+	p    Prompter
+	user string
+	host string
+	jump bool
+}
+
+func (h hopPrompter) Ask(c Challenge) ([]string, error) {
+	c.User = h.user
+	c.Host = h.host
+	c.Jump = h.jump
+	return h.p.Ask(c)
+}
+
+// identifyHop wraps p so challenges for this hop carry its identity; a nil p stays nil so "no prompter" still means keys only.
+func identifyHop(p Prompter, user, host string, jump bool) Prompter {
+	if p == nil {
+		return nil
+	}
+	return hopPrompter{p: p, user: user, host: host, jump: jump}
 }
 
 // keyboardInteractive wraps p in the callback for the "keyboard-interactive" method.

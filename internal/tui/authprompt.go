@@ -170,7 +170,15 @@ func (m *model) renderAuth() string {
 	b.WriteString(truncate(titleStyle.Render("AUTHENTICATION"), w))
 	b.WriteString("\n\n")
 
-	intro := accentText.Render(m.auth.alias) + dimStyle.Render(" is asking for more than your key.")
+	// Name the hop that is actually asking: through ProxyJump, a bastion asks with the target's alias on screen.
+	who := m.auth.alias
+	if ch := m.auth.ch; ch.Host != "" {
+		who = stripControl(ch.User + "@" + ch.Host)
+		if ch.Jump {
+			who += " (jump host for " + m.auth.alias + ")"
+		}
+	}
+	intro := accentText.Render(who) + dimStyle.Render(" is asking for more than your key.")
 	b.WriteString(wrapCard(intro, w))
 	b.WriteString("\n\n")
 
