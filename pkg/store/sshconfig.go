@@ -39,6 +39,9 @@ func writeHosts(path string, hosts []Host) error {
 			writeDirective(&b, "Port", strconv.Itoa(h.Port))
 		}
 		writeDirective(&b, "IdentityFile", h.IdentityFile)
+		for _, f := range h.ExtraIdentityFiles {
+			writeDirective(&b, "IdentityFile", f)
+		}
 		writeDirective(&b, "ProxyCommand", h.ProxyCommand)
 		writeDirective(&b, "ProxyJump", h.ProxyJump)
 
@@ -128,9 +131,23 @@ func hostFromConfig(cfg *ssh_config.Config, alias string) Host {
 		HostName:     get("HostName"),
 		User:         get("User"),
 		Port:         22,
-		IdentityFile: get("IdentityFile"),
 		ProxyCommand: normalizeProxyCommand(get("ProxyCommand")),
 		ProxyJump:    get("ProxyJump"),
+	}
+	// ssh collects IdentityFile from every block that matches, Host * included, and tries them all.
+	files, _ := cfg.GetAll(alias, "IdentityFile")
+	seen := map[string]bool{}
+	for _, f := range files {
+		f = strings.TrimSpace(f)
+		if f == "" || seen[f] {
+			continue
+		}
+		seen[f] = true
+		if h.IdentityFile == "" {
+			h.IdentityFile = f
+		} else {
+			h.ExtraIdentityFiles = append(h.ExtraIdentityFiles, f)
+		}
 	}
 	if h.HostName == "" {
 		h.HostName = alias

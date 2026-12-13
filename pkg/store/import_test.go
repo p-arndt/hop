@@ -3,6 +3,7 @@ package store
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -206,5 +207,95 @@ func TestParseSSHForward(t *testing.T) {
 
 	if got, _ := parseSSHForward("8080 target:80", ForwardRemote); got.Kind != ForwardRemote {
 		t.Fatalf("kind = %q, want it carried through from the directive", got.Kind)
+	}
+}
+
+// Windows user folders often hold a space, so the path gets quoted; sshx strips the quotes it is handed.
+func TestImportSSHConfigKeepsQuotedIdentityFile(t *testing.T) {
+	s := newStore(t)
+	importConfig(t, s, `
+Host win
+  IdentityFile "C:\Users\Jane Doe\.ssh\id_ed25519"
+`)
+	h := findHost(t, s, "win")
+	if h == nil {
+		t.Fatal("host win missing")
+	}
+	t.Logf("IdentityFile as imported: %q", h.IdentityFile)
+	if got := trimQuotes(h.IdentityFile); got != `C:\Users\Jane Doe\.ssh\id_ed25519` {
+		t.Fatalf("IdentityFile = %q, want the path, quoted or not", h.IdentityFile)
+	}
+}
+
+func trimQuotes(s string) string {
+	if len(s) >= 2 && s[0] == '"' && s[len(s)-1] == '"' {
+		return s[1 : len(s)-1]
+	}
+	return s
+}
+
+// ssh tries every IdentityFile from every matching block, Host * included, in file order.
+func TestImportSSHConfigCollectsEveryIdentityFile(t *testing.T) {
+	s := newStore(t)
+	importConfig(t, s, `
+Host work
+  HostName work.example.com
+  IdentityFile ~/.ssh/id_work
+  IdentityFile ~/.ssh/id_work_old
+
+Host *
+  IdentityFile ~/.ssh/id_personal
+  IdentityFile ~/.ssh/id_work
+`)
+	h := findHost(t, s, "work")
+	if h == nil {
+		t.Fatal("host work missing")
+	}
+	got := append([]string{h.IdentityFile}, h.ExtraIdentityFiles...)
+	want := []string{"~/.ssh/id_work", "~/.ssh/id_work_old", "~/.ssh/id_personal"}
+	if strings.Join(got, "|") != strings.Join(want, "|") {
+		t.Fatalf("identity files = %q, want %q", got, want)
+	}
+}
+
+// The edit forms carry only the first IdentityFile, so an edit must not drop the rest.
+func TestUpsertKeepsExtraIdentityFiles(t *testing.T) {
+	s := newStore(t)
+	importConfig(t, s, `
+Host work
+  IdentityFile ~/.ssh/a
+  IdentityFile ~/.ssh/b
+`)
+	h := findHost(t, s, "work")
+	edited := Host{Alias: "work", HostName: "work.example.com", IdentityFile: "~/.ssh/c"}
+	if _, err := s.Upsert(edited); err != nil {
+		t.Fatalf("Upsert: %v", err)
+	}
+	h = findHost(t, s, "work")
+	if h.IdentityFile != "~/.ssh/c" || len(h.ExtraIdentityFiles) != 1 || h.ExtraIdentityFiles[0] != "~/.ssh/b" {
+		t.Fatalf("after edit: IdentityFile=%q extras=%q", h.IdentityFile, h.ExtraIdentityFiles)
+	}
+}
+
+// hop.config is the store: every IdentityFile line has to survive a rewrite and a reload.
+func TestExtraIdentityFilesSurviveReload(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "hop.config")
+	s, err := OpenAt(path, "")
+	if err != nil {
+		t.Fatalf("OpenAt: %v", err)
+	}
+	if _, err := s.Upsert(Host{Alias: "work", IdentityFile: "~/.ssh/a", ExtraIdentityFiles: []string{"~/.ssh/b"}}); err != nil {
+		t.Fatalf("Upsert: %v", err)
+	}
+	s.Close()
+
+	s, err = OpenAt(path, "")
+	if err != nil {
+		t.Fatalf("reopen: %v", err)
+	}
+	defer s.Close()
+	h := findHost(t, s, "work")
+	if h == nil || h.IdentityFile != "~/.ssh/a" || len(h.ExtraIdentityFiles) != 1 || h.ExtraIdentityFiles[0] != "~/.ssh/b" {
+		t.Fatalf("after reload: %+v", h)
 	}
 }

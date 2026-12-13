@@ -24,10 +24,13 @@ type Host struct {
 	User         string
 	Port         int
 	IdentityFile string
-	Tags         []string
-	Group        string
-	Visits       int
-	LastConnect  int64
+	// ExtraIdentityFiles are further IdentityFile lines after the first, tried in order as ssh does.
+	// The edit forms show only IdentityFile, so Upsert keeps these unless it is handed a non-nil slice.
+	ExtraIdentityFiles []string
+	Tags               []string
+	Group              string
+	Visits             int
+	LastConnect        int64
 	// DefaultDir is the remote directory a session starts in; blank means the login default.
 	DefaultDir string
 	// ProxyCommand is OpenSSH's directive: a local program whose stdio carries the transport.
@@ -247,6 +250,7 @@ func (s *Store) findID(id int64) *Host {
 func clone(h Host) Host {
 	out := h
 	out.Tags = append([]string(nil), h.Tags...)
+	out.ExtraIdentityFiles = append([]string(nil), h.ExtraIdentityFiles...)
 	out.Forwards = append([]Forward(nil), h.Forwards...)
 	return out
 }
@@ -300,6 +304,9 @@ func (s *Store) Upsert(h Host) (int64, error) {
 		existing.User = h.User
 		existing.Port = h.Port
 		existing.IdentityFile = h.IdentityFile
+		if h.ExtraIdentityFiles != nil {
+			existing.ExtraIdentityFiles = append([]string(nil), h.ExtraIdentityFiles...)
+		}
 		existing.Tags = append([]string(nil), h.Tags...)
 		existing.Group = h.Group
 		existing.DefaultDir = h.DefaultDir
@@ -614,6 +621,7 @@ func (s *Store) ImportSSHConfig(path string) (int, error) {
 				existing.User = imported.User
 				existing.Port = imported.Port
 				existing.IdentityFile = imported.IdentityFile
+				existing.ExtraIdentityFiles = imported.ExtraIdentityFiles
 				existing.ProxyCommand = imported.ProxyCommand
 				existing.ProxyJump = imported.ProxyJump
 				hostID = existing.ID
