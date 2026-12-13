@@ -160,29 +160,85 @@ func AgentAuth() (ssh.AuthMethod, error) {
 }
 
 // authMethods merges agent and file signers into a single publickey method: the client tries each method name at most once.
-func authMethods(h store.Host, p Prompter) ([]ssh.AuthMethod, error) {
-	signers, agentErr := agentSigners()
+//
+// hint says why a key the user expects might not have been offered; it is empty when there is nothing to say,
+// and connectTrust appends it to an authentication failure.
+func authMethods(h store.Host, p Prompter) (methods []ssh.AuthMethod, hint string, err error) {
+	// One wrapper shared by every prompt, so a cancel ends the dial instead of moving on to the next method.
+	var sticky Prompter
+	if p != nil {
+		sticky = &stickyCancel{p: p}
+	}
 
-	keys, skipped := keySigners(h.IdentityFile)
+	signers, agentErr := agentSigners()
+	fromAgent := len(signers)
+
+	remoteUser := h.User
+	if remoteUser == "" {
+		remoteUser = currentUsername()
+	}
+	keys, skipped := keySigners(identityFiles(h, remoteUser), sticky)
 	signers = append(signers, keys...)
 
-	var methods []ssh.AuthMethod
 	if len(signers) > 0 {
 		methods = append(methods, ssh.PublicKeys(signers...))
 	}
-	if p != nil {
-		// One wrapper shared by both, so a cancel ends the dial instead of moving on to the other method.
-		sticky := &stickyCancel{p: p}
+	if sticky != nil {
 		methods = append(methods,
 			ssh.RetryableAuthMethod(ssh.KeyboardInteractive(keyboardInteractive(sticky)), authRetries),
 			ssh.RetryableAuthMethod(ssh.PasswordCallback(passwordCallback(sticky)), authRetries),
 		)
 	}
 
+	hint = authHint(agentErr, fromAgent, len(keys), skipped)
 	if len(methods) == 0 {
-		return nil, noAuthError(agentErr, skipped)
+		return nil, "", errors.New("sshx: no usable authentication: " + hint)
 	}
-	return methods, nil
+	return methods, hint, nil
+}
+
+// authHint explains a thin key list: why the agent gave nothing and which key files were passed over.
+// With keys on offer and none skipped it is empty, since then the server simply refused them.
+func authHint(agentErr error, fromAgent, fromFiles int, skipped []string) string {
+	if fromAgent+fromFiles > 0 && len(skipped) == 0 {
+		return ""
+	}
+	var parts []string
+	if fromAgent == 0 {
+		if agentErr != nil {
+			parts = append(parts, "no keys from the ssh-agent: "+strings.TrimPrefix(agentErr.Error(), "sshx: "))
+		} else {
+			parts = append(parts, "the ssh-agent holds no identities")
+		}
+	}
+	if len(skipped) > 0 {
+		parts = append(parts, "skipped keys: "+strings.Join(skipped, ", "))
+	} else if fromFiles == 0 {
+		parts = append(parts, "no private key found in ~/.ssh (set IdentityFile for the host, or run `ssh-add ~/.ssh/id_ed25519`)")
+	}
+	return strings.Join(parts, "; ")
+}
+
+// hintedError is an authentication failure already explained by the hop it happened on.
+type hintedError struct {
+	err  error
+	hint string
+}
+
+func (e *hintedError) Error() string { return fmt.Sprintf("%v (%s)", e.err, e.hint) }
+func (e *hintedError) Unwrap() error { return e.err }
+
+// withAuthHint appends hint to a failed authentication, the one error it explains. A ProxyJump bastion's
+// failure passes up through the target's dial already hinted, and must not get the target's hint as well.
+func withAuthHint(err error, hint string) error {
+	if err == nil || hint == "" || errors.Is(err, ErrAuthCanceled) {
+		return err
+	}
+	var done *hintedError
+	if errors.As(err, &done) || !strings.Contains(err.Error(), "unable to authenticate") {
+		return err
+	}
+	return &hintedError{err: err, hint: hint}
 }
 
 // agentSigners returns the agent's identities; the connection stays open because each signer signs over it.
@@ -197,23 +253,6 @@ func agentSigners() ([]ssh.Signer, error) {
 		return nil, fmt.Errorf("sshx: read agent identities: %w", err)
 	}
 	return signers, nil
-}
-
-// noAuthError explains why nothing could be offered, naming both the agent and any skipped key files.
-func noAuthError(agentErr error, skipped []string) error {
-	var b strings.Builder
-	b.WriteString("sshx: no usable authentication: ")
-	if agentErr != nil {
-		b.WriteString(strings.TrimPrefix(agentErr.Error(), "sshx: "))
-	} else {
-		b.WriteString("the ssh-agent holds no identities")
-	}
-	if len(skipped) > 0 {
-		b.WriteString("; skipped keys: " + strings.Join(skipped, ", "))
-	} else {
-		b.WriteString("; no usable private key found (try `ssh-add ~/.ssh/id_ed25519`)")
-	}
-	return errors.New(b.String())
 }
 
 // UnknownHostKeyError reports first contact with no approved fingerprint; nothing is written to known_hosts.
@@ -291,8 +330,9 @@ func connectTrust(h store.Host, trust *dialState, p Prompter, jump bool) (*Clien
 	}
 	addr := net.JoinHostPort(h.HostName, fmt.Sprintf("%d", port))
 
-	p = identifyHop(p, username, addr, jump)
-	auths, err := authMethods(h, p)
+	// Only this hop's own methods get its identity: p goes on to dialWithProxy unwrapped, so a ProxyJump
+	// bastion stamps its own name instead of asking under this hop's.
+	auths, hint, err := authMethods(h, identifyHop(p, username, addr, jump))
 	if err != nil {
 		return nil, err
 	}
@@ -314,7 +354,7 @@ func connectTrust(h store.Host, trust *dialState, p Prompter, jump bool) (*Clien
 
 	cl, err := dialWithProxy(h, addr, username, port, trust, cfg, p)
 	if err != nil {
-		return nil, err
+		return nil, withAuthHint(err, hint)
 	}
 	cl.NewHostKey = newKey
 	return cl, nil

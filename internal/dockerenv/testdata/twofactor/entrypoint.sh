@@ -30,8 +30,8 @@ chmod 0600 "/home/$USER_NAME/.google_authenticator"
 
 # ---- the client key, for the publickey+code instance ----
 install -d -m 0700 -o "$USER_NAME" -g "$USER_NAME" "/home/$USER_NAME/.ssh"
-if [ -f /keys/id_ed25519.pub ]; then
-  cp /keys/id_ed25519.pub "/home/$USER_NAME/.ssh/authorized_keys"
+if ls /keys/*.pub >/dev/null 2>&1; then
+  cat /keys/*.pub >"/home/$USER_NAME/.ssh/authorized_keys"
   chown "$USER_NAME:$USER_NAME" "/home/$USER_NAME/.ssh/authorized_keys"
   chmod 0600 "/home/$USER_NAME/.ssh/authorized_keys"
 fi
@@ -126,7 +126,15 @@ PrintMotd no
 EOF
 } >/etc/ssh/sshd_config.both
 
+# 2226 — the key and nothing else: the plain hardened server, PasswordAuthentication
+# off. A client that offers no key here gets "attempted methods [none]".
+{ common 2226
+  echo "AuthenticationMethods publickey"
+  echo "PubkeyAuthentication yes"
+} >/etc/ssh/sshd_config.keyonly
+
 /usr/sbin/sshd-totp -t -f /etc/ssh/sshd_config.totp
+/usr/sbin/sshd-totp -t -f /etc/ssh/sshd_config.keyonly
 /usr/sbin/sshd-totp -t -f /etc/ssh/sshd_config.keytotp
 /usr/sbin/sshd-totp -t -f /etc/ssh/sshd_config.both
 /usr/sbin/sshd-password-totp -t -f /etc/ssh/sshd_config.pwtotp
@@ -136,7 +144,8 @@ echo "twofactor: secret $TOTP_SECRET user $USER_NAME"
 /usr/sbin/sshd-totp -f /etc/ssh/sshd_config.keytotp
 /usr/sbin/sshd-totp -f /etc/ssh/sshd_config.both
 /usr/sbin/sshd-password-totp -f /etc/ssh/sshd_config.pwtotp
-echo "twofactor: listening on 2222 (code) 2223 (key+code) 2224 (password+code) 2225 (code or password)"
+/usr/sbin/sshd-totp -f /etc/ssh/sshd_config.keyonly
+echo "twofactor: listening on 2222 (code) 2223 (key+code) 2224 (password+code) 2225 (code or password) 2226 (key only)"
 
 # Hold the container open, and let a `docker logs` show what the daemons say.
 tail -f /var/log/auth.log 2>/dev/null || sleep infinity

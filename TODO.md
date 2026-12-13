@@ -57,6 +57,7 @@ file tracks *what*, not *why*.
 
 - [x] **known_hosts:** unknown key → fingerprint card, `y` trusts and retries; a mismatch is a hard error.
 - [x] **Private-key auth** (`sshx/keys.go`): identity files + agent signers in one publickey method.
+- [x] **Passphrase-protected keys without an agent:** a locked IdentityFile asks for its passphrase through the `Prompter`, only once the server would accept the key; a failed login names why no key was offered (agent unreachable, key skipped). Every IdentityFile line is tried in order (Host * included), with %d %u %r %h %n %p %l %L expanded.
 - [x] **Interactive auth (2FA/OTP, passwords):** `sshx.Prompter` asks the UI mid-handshake; `esc` cancels stickily.
 - [x] **E2E 2FA against a real server:** four auth shapes in Docker, `HOP_DOCKER_E2E=1` / `just test-e2e`.
 - [x] **Reconnect:** keepalives detect a dead link; `r` restores the session's shape (not editor tabs).

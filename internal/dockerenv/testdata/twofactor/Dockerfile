@@ -9,6 +9,7 @@
 #   2223  publickey,keyboard-interactive   — key first, then the code (the hardened setup)
 #   2224  password then code               — the unix password and the code, both over PAM
 #   2225  keyboard-interactive OR password — two methods offered as alternatives
+#   2226  publickey only                   — the plain hardened server, no 2FA
 #
 # The user's TOTP secret is fixed (see entrypoint.sh) rather than generated, so
 # the test can compute valid codes for it. That is the one thing about this
@@ -25,5 +26,5 @@ RUN apt-get update \
 COPY entrypoint.sh /entrypoint.sh
 RUN chmod +x /entrypoint.sh
 
-EXPOSE 2222 2223 2224 2225
+EXPOSE 2222 2223 2224 2225 2226
 CMD ["/entrypoint.sh"]

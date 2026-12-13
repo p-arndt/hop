@@ -23,6 +23,8 @@ const (
 	User     = "deploy"
 	Password = "hunter2"
 	Secret   = "ZVUV2W2ZPPJXPKMKV4L2UAFPQY"
+	// KeyPassphrase encrypts the locked client keys.
+	KeyPassphrase = "correct horse"
 )
 
 const image = "hop-twofactor:test"
@@ -40,8 +42,13 @@ type TwoFactor struct {
 	PasswordPort int
 	// EitherPort offers both as alternatives; its password method is offered but never succeeds.
 	EitherPort int
-	// ClientKey is the private key KeyPort's account authorizes.
+	// KeyOnlyPort wants a public key and nothing else, the usual hardened server.
+	KeyOnlyPort int
+	// ClientKey is the private key KeyPort's and KeyOnlyPort's account authorizes.
 	ClientKey string
+	// LockedKey and LockedRSAKey are authorized too, encrypted with KeyPassphrase.
+	LockedKey    string
+	LockedRSAKey string
 
 	keyDir string
 }
@@ -60,12 +67,23 @@ func StartTwoFactor() (*TwoFactor, error) {
 	if err != nil {
 		return nil, fmt.Errorf("dockerenv: key dir: %w", err)
 	}
-	s := &TwoFactor{keyDir: keyDir, ClientKey: filepath.Join(keyDir, "id_ed25519")}
+	s := &TwoFactor{
+		keyDir:       keyDir,
+		ClientKey:    filepath.Join(keyDir, "id_ed25519"),
+		LockedKey:    filepath.Join(keyDir, "id_ed25519_locked"),
+		LockedRSAKey: filepath.Join(keyDir, "id_rsa_locked"),
+	}
 
-	if out, err := exec.Command("ssh-keygen", "-t", "ed25519", "-N", "", "-q",
-		"-f", s.ClientKey, "-C", "hop-2fa-test").CombinedOutput(); err != nil {
-		s.Stop()
-		return nil, fmt.Errorf("dockerenv: ssh-keygen: %v: %s", err, tail(out))
+	for _, k := range []struct{ typ, path, pass string }{
+		{"ed25519", s.ClientKey, ""},
+		{"ed25519", s.LockedKey, KeyPassphrase},
+		{"rsa", s.LockedRSAKey, KeyPassphrase},
+	} {
+		if out, err := exec.Command("ssh-keygen", "-t", k.typ, "-N", k.pass, "-q",
+			"-f", k.path, "-C", "hop-2fa-test").CombinedOutput(); err != nil {
+			s.Stop()
+			return nil, fmt.Errorf("dockerenv: ssh-keygen: %v: %s", err, tail(out))
+		}
 	}
 
 	if out, err := exec.Command("docker", "build", "-t", image, dir).CombinedOutput(); err != nil {
@@ -81,6 +99,7 @@ func StartTwoFactor() (*TwoFactor, error) {
 		"-p", "127.0.0.1:0:2223",
 		"-p", "127.0.0.1:0:2224",
 		"-p", "127.0.0.1:0:2225",
+		"-p", "127.0.0.1:0:2226",
 		"-v", keyDir+":/keys:ro",
 		image).CombinedOutput(); err != nil {
 		s.Stop()
@@ -90,7 +109,7 @@ func StartTwoFactor() (*TwoFactor, error) {
 	for _, m := range []struct {
 		inside int
 		out    *int
-	}{{2222, &s.CodePort}, {2223, &s.KeyPort}, {2224, &s.PasswordPort}, {2225, &s.EitherPort}} {
+	}{{2222, &s.CodePort}, {2223, &s.KeyPort}, {2224, &s.PasswordPort}, {2225, &s.EitherPort}, {2226, &s.KeyOnlyPort}} {
 		p, err := publishedPort(container, m.inside)
 		if err != nil {
 			s.Stop()
@@ -99,7 +118,7 @@ func StartTwoFactor() (*TwoFactor, error) {
 		*m.out = p
 	}
 
-	if err := waitForSSH(container, s.CodePort, s.KeyPort, s.PasswordPort, s.EitherPort); err != nil {
+	if err := waitForSSH(container, s.CodePort, s.KeyPort, s.PasswordPort, s.EitherPort, s.KeyOnlyPort); err != nil {
 		s.Stop()
 		return nil, err
 	}

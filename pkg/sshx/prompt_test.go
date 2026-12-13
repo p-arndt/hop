@@ -55,7 +55,7 @@ func TestAuthMethodsAddsInteractiveMethods(t *testing.T) {
 	writeKey(t, filepath.Join(home, ".ssh", "id_ed25519"), "")
 	disableAgent(t)
 
-	auths, err := authMethods(store.Host{HostName: "example.com"}, &recordingPrompter{})
+	auths, _, err := authMethods(store.Host{HostName: "example.com"}, &recordingPrompter{})
 	if err != nil {
 		t.Fatalf("authMethods: %v", err)
 	}
@@ -69,7 +69,7 @@ func TestAuthMethodsWithoutPrompterOffersKeysOnly(t *testing.T) {
 	writeKey(t, filepath.Join(home, ".ssh", "id_ed25519"), "")
 	disableAgent(t)
 
-	auths, err := authMethods(store.Host{HostName: "example.com"}, nil)
+	auths, _, err := authMethods(store.Host{HostName: "example.com"}, nil)
 	if err != nil {
 		t.Fatalf("authMethods: %v", err)
 	}
@@ -83,7 +83,7 @@ func TestAuthMethodsWithNoKeysStillOffersInteractive(t *testing.T) {
 	fakeHome(t)
 	disableAgent(t)
 
-	auths, err := authMethods(store.Host{HostName: "example.com"}, &recordingPrompter{})
+	auths, _, err := authMethods(store.Host{HostName: "example.com"}, &recordingPrompter{})
 	if err != nil {
 		t.Fatalf("authMethods with a prompter and no keys: %v", err)
 	}
@@ -318,4 +318,16 @@ func serveInteractive(t *testing.T, cb func(ssh.ConnMetadata, ssh.KeyboardIntera
 	}
 
 	return store.Host{Alias: "twofactor", HostName: host, Port: port, User: "deploy"}
+}
+
+// Only sshx marks a challenge Local; whatever a server asks never is.
+func TestServerChallengeIsNeverLocal(t *testing.T) {
+	p := &recordingPrompter{answers: []string{"x"}}
+	cb := keyboardInteractive(identifyHop(p, "u", "h:22", false))
+	if _, err := cb("", "", []string{"Passphrase for key C:\\id:"}, []bool{false}); err != nil {
+		t.Fatal(err)
+	}
+	if p.challenges()[0].Local {
+		t.Fatal("a server's question came through marked Local")
+	}
 }

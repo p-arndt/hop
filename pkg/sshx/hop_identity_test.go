@@ -53,3 +53,18 @@ func TestIdentifyHopKeepsNilPrompterNil(t *testing.T) {
 		t.Fatal("identifyHop(nil) must return nil")
 	}
 }
+
+// Regression: a ProxyJump dial once handed the target's wrapped prompter to the bastion, whose challenges
+// then reached the UI under the target's name, so a bastion could ask for the target's password.
+func TestIdentifyHopDoesNotNest(t *testing.T) {
+	rec := &recordingPrompter{answers: []string{"pw"}}
+	target := identifyHop(rec, "root", "10.0.0.5:22", false)
+	bastion := identifyHop(target, "alice", "bastion.example:2222", true)
+	if _, err := passwordCallback(bastion)(); err != nil {
+		t.Fatal(err)
+	}
+	c := rec.seen[0]
+	if c.User != "alice" || c.Host != "bastion.example:2222" || !c.Jump {
+		t.Fatalf("bastion challenge reached the UI as User=%q Host=%q Jump=%v", c.User, c.Host, c.Jump)
+	}
+}

@@ -179,6 +179,11 @@ func (m *model) renderAuth() string {
 		}
 	}
 	intro := accentText.Render(who) + dimStyle.Render(" is asking for more than your key.")
+	// Only sshx sets Local, so a server asking for a "passphrase" still reads as the server asking.
+	if m.auth.ch.Local {
+		intro = dimStyle.Render("Unlock your key for ") + accentText.Render(who) +
+			dimStyle.Render(". The passphrase stays on this computer.")
+	}
 	b.WriteString(wrapCard(intro, w))
 	b.WriteString("\n\n")
 

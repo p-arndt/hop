@@ -35,6 +35,9 @@ type Challenge struct {
 	Host string
 	// Jump is true when this hop is a ProxyJump bastion rather than the final target.
 	Jump bool
+	// Local is true when sshx itself asks, for the passphrase of a key on this machine; the answer never
+	// leaves it. A server cannot set it, so a UI can tell a key prompt apart from a server asking the same words.
+	Local bool
 }
 
 // Prompter answers a challenge; Ask blocks inside the handshake, since a one-time code cannot be replayed on a second dial.
@@ -90,6 +93,10 @@ func (h hopPrompter) Ask(c Challenge) ([]string, error) {
 func identifyHop(p Prompter, user, host string, jump bool) Prompter {
 	if p == nil {
 		return nil
+	}
+	// Rewrap rather than nest: the outer wrapper stamps last, so a nested one would show the wrong hop.
+	if inner, ok := p.(hopPrompter); ok {
+		p = inner.p
 	}
 	return hopPrompter{p: p, user: user, host: host, jump: jump}
 }
