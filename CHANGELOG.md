@@ -4,6 +4,21 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project
 follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 0.15.0 - 2026-12-13
+
+### Added
+
+- Every IdentityFile line of a host is tried in order, including those from Host *, and tokens like %d, %u, %h and %r in the path are expanded
+- Keys protected by a passphrase work without a running ssh-agent: hop asks for the passphrase when the server would accept the key
+
+### Changed
+
+- A failed login with no usable key now says why, for example that the ssh-agent is not running or which key file was skipped
+
+### Fixed
+
+- Behind a ProxyJump, the jump host's prompts really do name the jump host now; 0.14.2 still showed them under the target's name
+
 ## 0.14.2 - 2026-12-10
 
 ### Fixed
