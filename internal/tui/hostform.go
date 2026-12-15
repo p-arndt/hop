@@ -27,6 +27,7 @@ var hostFormFields = [...]hostFormField{
 	{"Identity file", "none"},
 	{"Tags", "none"},
 	{"Group", "none"},
+	{"Description", "none"},
 	{"Default dir", "home"},
 	{"Proxy jump", "none"},
 	{"Proxy command", "none"},
@@ -41,6 +42,7 @@ const (
 	hfIdentity
 	hfTags
 	hfGroup
+	hfDescription
 	hfDefaultDir
 	hfProxyJump
 	hfProxyCommand
@@ -83,6 +85,7 @@ func (m *model) openHostFormEdit(h store.Host) {
 	f.buf[hfIdentity] = h.IdentityFile
 	f.buf[hfTags] = strings.Join(h.Tags, ", ")
 	f.buf[hfGroup] = h.Group
+	f.buf[hfDescription] = h.Description
 	f.buf[hfDefaultDir] = h.DefaultDir
 	f.buf[hfProxyJump] = h.ProxyJump
 	f.buf[hfProxyCommand] = h.ProxyCommand
@@ -163,6 +166,7 @@ func (m *model) submitHostForm() {
 		IdentityFile: strings.TrimSpace(f.buf[hfIdentity]),
 		Tags:         splitFormTags(f.buf[hfTags]),
 		Group:        strings.TrimSpace(f.buf[hfGroup]),
+		Description:  strings.TrimSpace(f.buf[hfDescription]),
 		DefaultDir:   strings.TrimSpace(f.buf[hfDefaultDir]),
 		ProxyJump:    strings.TrimSpace(f.buf[hfProxyJump]),
 		ProxyCommand: strings.TrimSpace(f.buf[hfProxyCommand]),

@@ -32,6 +32,7 @@ type hostMeta struct {
 	Pinned      bool     `json:"pinned,omitempty"`
 	PinOrder    int      `json:"pinOrder,omitempty"`
 	DefaultDir  string   `json:"defaultDir,omitempty"`
+	Description string   `json:"description,omitempty"`
 }
 
 // loadMeta reads the metadata; a missing or corrupt file yields empty metadata rather than

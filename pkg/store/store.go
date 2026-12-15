@@ -29,8 +29,10 @@ type Host struct {
 	ExtraIdentityFiles []string
 	Tags               []string
 	Group              string
-	Visits             int
-	LastConnect        int64
+	// Description is a free-text note shown under the host in lists; hop-only, kept in the metadata sidecar.
+	Description string
+	Visits      int
+	LastConnect int64
 	// DefaultDir is the remote directory a session starts in; blank means the login default.
 	DefaultDir string
 	// ProxyCommand is OpenSSH's directive: a local program whose stdio carries the transport.
@@ -183,6 +185,7 @@ func (s *Store) load() error {
 		hosts[i].Pinned = hm.Pinned
 		hosts[i].PinOrder = hm.PinOrder
 		hosts[i].DefaultDir = hm.DefaultDir
+		hosts[i].Description = hm.Description
 		for j := range hosts[i].Forwards {
 			s.nextForwardID++
 			hosts[i].Forwards[j].ID = s.nextForwardID
@@ -214,6 +217,7 @@ func (s *Store) persist() error {
 		hm.Pinned = h.Pinned
 		hm.PinOrder = h.PinOrder
 		hm.DefaultDir = h.DefaultDir
+		hm.Description = h.Description
 	}
 	if err := s.meta.save(s.metaPath); err != nil {
 		return err
@@ -310,6 +314,7 @@ func (s *Store) Upsert(h Host) (int64, error) {
 		existing.Tags = append([]string(nil), h.Tags...)
 		existing.Group = h.Group
 		existing.DefaultDir = h.DefaultDir
+		existing.Description = h.Description
 		existing.ProxyCommand = h.ProxyCommand
 		existing.ProxyJump = h.ProxyJump
 		id := existing.ID

@@ -743,6 +743,7 @@ func TestAddRoundTripsAllFields(t *testing.T) {
 		IdentityFile: "~/.ssh/id_ed25519",
 		Tags:         []string{"prod", "eu"},
 		Group:        "core",
+		Description:  "eu bastion",
 		DefaultDir:   "/srv/app",
 		ProxyCommand: "cloudflared access ssh --hostname %h",
 		ProxyJump:    "jump.example.com",
@@ -757,9 +758,52 @@ func TestAddRoundTripsAllFields(t *testing.T) {
 	}
 	if got.HostName != want.HostName || got.User != want.User || got.Port != want.Port ||
 		got.IdentityFile != want.IdentityFile || got.Group != want.Group ||
+		got.Description != want.Description ||
 		got.DefaultDir != want.DefaultDir || got.ProxyCommand != want.ProxyCommand ||
 		got.ProxyJump != want.ProxyJump || strings.Join(got.Tags, ",") != "prod,eu" {
 		t.Fatalf("Add lost fields: %+v", got)
+	}
+}
+
+// A description lives in the sidecar, so it must survive a reopen and a rename, and an
+// Upsert with a blank description must clear it.
+func TestDescriptionSurvivesReopenAndRename(t *testing.T) {
+	dir := t.TempDir()
+	hostsPath := filepath.Join(dir, "hop.config")
+
+	s, err := OpenAt(hostsPath, "")
+	if err != nil {
+		t.Fatalf("OpenAt: %v", err)
+	}
+	if _, err := s.Add(Host{Alias: "old", HostName: "h", Port: 22, Description: "eu bastion"}); err != nil {
+		t.Fatalf("Add: %v", err)
+	}
+	if err := s.Rename("old", "new"); err != nil {
+		t.Fatalf("Rename: %v", err)
+	}
+	if err := s.Close(); err != nil {
+		t.Fatalf("Close: %v", err)
+	}
+
+	s, err = OpenAt(hostsPath, "")
+	if err != nil {
+		t.Fatalf("reopen: %v", err)
+	}
+	t.Cleanup(func() { s.Close() })
+	got, ok, err := s.HostByAlias("new")
+	if err != nil || !ok {
+		t.Fatalf("HostByAlias after reopen: %v, ok=%v", err, ok)
+	}
+	if got.Description != "eu bastion" {
+		t.Fatalf("Description after rename and reopen = %q, want %q", got.Description, "eu bastion")
+	}
+
+	if _, err := s.Upsert(Host{Alias: "new", HostName: "h", Port: 22}); err != nil {
+		t.Fatalf("Upsert: %v", err)
+	}
+	got, _, _ = s.HostByAlias("new")
+	if got.Description != "" {
+		t.Fatalf("Upsert with blank Description left %q, want it cleared", got.Description)
 	}
 }
 
