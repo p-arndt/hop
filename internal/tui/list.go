@@ -14,6 +14,7 @@ import (
 	"github.com/charmbracelet/lipgloss"
 
 	"github.com/p-arndt/hop/internal/keys"
+	"github.com/p-arndt/hop/pkg/config"
 	"github.com/p-arndt/hop/pkg/store"
 )
 
@@ -28,6 +29,38 @@ type listRow struct {
 	fi    int
 	// tab is the place a tab row stands for; its alias is empty on a host row.
 	tab target
+	// desc marks the description line drawn under the host at fi. It stands for that host
+	// (a click on it is a click on the host) but the cursor never stops on it.
+	desc bool
+}
+
+// selectable is whether the cursor can stand on r: a host or a tab.
+func (r listRow) selectable() bool { return r.heading == "" && !r.desc }
+
+// descMode is where the host list shows descriptions; a model without a loaded config
+// (tests) gets the default.
+func (m *model) descMode() string {
+	switch m.cfg.Descriptions {
+	case config.DescriptionsInline, config.DescriptionsOff:
+		return m.cfg.Descriptions
+	}
+	return config.DescriptionsBelow
+}
+
+// descStyle sets a description apart from the host names around it: faint and italic, so it
+// never reads as one more host.
+var descStyle = faint.Italic(true)
+
+// renderDescRow is a host's description under it, hung off the alias by a faint hook. Under
+// the host the cursor is on, the cursor's bar runs down beside it, so the two read as one.
+func (m *model) renderDescRow(h store.Host, selected bool, w int) string {
+	mark := seg{text: " "}
+	if selected {
+		mark = seg{text: cursorMark.text, style: accentText}
+	}
+	desc := strings.TrimSpace(stripControl(h.Description))
+	const hook = "  ╰ "
+	return drawSegs([]seg{mark, {text: hook, style: faint}, {text: truncate(desc, max(w-1-lipgloss.Width(hook)-1, 1)), style: descStyle}}, nil, w)
 }
 
 // renderList draws the hosts box at w by h, borders included. Its border is the accent
@@ -118,6 +151,8 @@ func (m *model) renderRows(w, h int) string {
 		switch {
 		case r.heading != "":
 			row = truncate(m.sectionHeading(r), roww)
+		case r.desc:
+			row = m.renderDescRow(m.hosts[m.filtered[r.fi]], i-1 == cursor, roww)
 		case r.tab.alias != "":
 			row = m.renderTabRow(r.tab, i == cursor, roww)
 		default:
@@ -143,7 +178,12 @@ func (m *model) sectionHeading(r listRow) string {
 // listStart is the first drawn row; listRowAt runs the same arithmetic backwards. It keeps
 // the anchor row in view: the cursor while the keyboard is here, else the tab in front.
 func (m *model) listStart(h int) int {
-	if row := m.anchorRow(); row >= h {
+	row := m.anchorRow()
+	// A host's description line comes into view with it.
+	if row+1 < len(m.rows) && m.rows[row+1].desc {
+		row++
+	}
+	if row >= h {
 		return row - h + 1
 	}
 	return 0
@@ -257,13 +297,27 @@ func (m *model) renderRow(h store.Host, hits []int, selected bool, w int) string
 	left := []seg{mark, {text: glyph, style: dimStyle}, {text: " "}}
 	// The alias is cut before it is split into runs, so a match past the cut is not drawn.
 	room := max(w-3-4, 1)
-	left = append(left, highlightSegs(truncate(stripControl(h.Alias), room), hits, name, matchStyle)...)
+	alias := truncate(stripControl(h.Alias), room)
+	left = append(left, highlightSegs(alias, hits, name, matchStyle)...)
 
 	right := []seg{m.dotSeg(h.Alias)}
 	if n > 0 && !m.expanded(h.Alias) {
 		right = append(right, seg{text: " " + strconv.Itoa(n), style: faint})
 	}
 	right = append(right, seg{text: " "})
+
+	// The description follows the alias, faint, in whatever room is left, so a host named by
+	// its IP still says what it is. Too little room for a few letters, and it is left out.
+	if desc := strings.TrimSpace(stripControl(h.Description)); desc != "" && m.descMode() == config.DescriptionsInline {
+		rightW := 0
+		for _, r := range right {
+			rightW += lipgloss.Width(r.text)
+		}
+		const sep = " · "
+		if free := w - 3 - lipgloss.Width(alias) - lipgloss.Width(sep) - rightW - 1; free >= 4 {
+			left = append(left, seg{text: sep, style: faint}, seg{text: truncate(desc, free), style: faint})
+		}
+	}
 	return drawSegs(left, right, w)
 }
 

@@ -9,6 +9,7 @@ import (
 
 	"github.com/sahilm/fuzzy"
 
+	"github.com/p-arndt/hop/pkg/config"
 	"github.com/p-arndt/hop/pkg/store"
 )
 
@@ -175,7 +176,11 @@ func (m *model) buildRows() {
 // its tunnels.
 func (m *model) hostRows(fi int) {
 	m.rows = append(m.rows, listRow{fi: fi})
-	alias := m.hosts[m.filtered[fi]].Alias
+	h := m.hosts[m.filtered[fi]]
+	if m.descMode() == config.DescriptionsBelow && strings.TrimSpace(stripControl(h.Description)) != "" {
+		m.rows = append(m.rows, listRow{fi: fi, desc: true})
+	}
+	alias := h.Alias
 	if !m.expanded(alias) {
 		return
 	}
@@ -310,10 +315,10 @@ func (m *model) stepCursor(delta int) {
 	}
 }
 
-// nextRow is the first row after i going dir that is not a heading.
+// nextRow is the first row after i going dir that the cursor can stand on.
 func (m *model) nextRow(i, dir int) (int, bool) {
 	for j := i + dir; j >= 0 && j < len(m.rows); j += dir {
-		if m.rows[j].heading == "" {
+		if m.rows[j].selectable() {
 			return j, true
 		}
 	}

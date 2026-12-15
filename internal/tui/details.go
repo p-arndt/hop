@@ -38,6 +38,12 @@ func (m *model) renderDetails(w int) string {
 	b.WriteString(strings.Repeat(" ", gap))
 	b.WriteString(badge)
 	b.WriteString("\n")
+	// The description sits with the name it explains, above the rule and the facts.
+	if desc := strings.TrimSpace(stripControl(h.Description)); desc != "" {
+		b.WriteString(pad)
+		b.WriteString(dimStyle.Render(truncate(desc, inner)))
+		b.WriteString("\n")
+	}
 	b.WriteString(pad)
 	b.WriteString(rule(inner))
 	b.WriteString("\n\n")

@@ -27,12 +27,13 @@ func TestSaveLoadRoundTrip(t *testing.T) {
 	isolate(t)
 
 	want := Config{
-		Editor:      "nvim -R",
-		DownloadDir: `C:\tmp\dl`,
-		Accent:      "99",
-		OpenWith:    "code -n",
-		Guidance:    GuidanceGuided,
-		Keybindings: map[string]string{"list.pin": "z"},
+		Editor:       "nvim -R",
+		DownloadDir:  `C:\tmp\dl`,
+		Accent:       "99",
+		OpenWith:     "code -n",
+		Guidance:     GuidanceGuided,
+		Descriptions: DescriptionsInline,
+		Keybindings:  map[string]string{"list.pin": "z"},
 	}
 	if err := want.Save(); err != nil {
 		t.Fatalf("Save: %v", err)

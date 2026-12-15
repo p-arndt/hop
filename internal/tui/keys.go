@@ -339,7 +339,7 @@ func (m *model) pageCursor(delta int) {
 		back = 1
 	}
 	for i := target; i >= 0 && i < len(m.rows); i += back {
-		if m.rows[i].heading == "" {
+		if m.rows[i].selectable() {
 			m.selectRow(m.rows[i])
 			return
 		}

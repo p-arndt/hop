@@ -37,7 +37,18 @@ type Config struct {
 
 	// OSC 52 clipboard writes from the remote. Defaults to on, like Mouse.
 	Clipboard bool `json:"clipboard"`
+
+	// Where the host list shows a host's description: one of the Descriptions* constants;
+	// empty or unknown means DescriptionsBelow.
+	Descriptions string `json:"descriptions"`
 }
+
+// Where the sidebar shows host descriptions, stored as words like the guidance profiles.
+const (
+	DescriptionsBelow  = "below"
+	DescriptionsInline = "inline"
+	DescriptionsOff    = "off"
+)
 
 // The guidance profiles, stored as words so a hand-edited config says what it means.
 const (
@@ -52,11 +63,12 @@ const DefaultAccent = "212"
 // Default returns the settings hop uses when nothing has been configured.
 func Default() Config {
 	return Config{
-		DownloadDir: defaultDownloadDir(),
-		Accent:      DefaultAccent,
-		Guidance:    GuidanceHybrid,
-		Mouse:       true,
-		Clipboard:   true,
+		DownloadDir:  defaultDownloadDir(),
+		Accent:       DefaultAccent,
+		Guidance:     GuidanceHybrid,
+		Descriptions: DescriptionsBelow,
+		Mouse:        true,
+		Clipboard:    true,
 	}
 }
 
@@ -126,6 +138,11 @@ func (c Config) normalized() Config {
 	case GuidanceKeys, GuidanceHybrid, GuidanceGuided:
 	default:
 		c.Guidance = GuidanceHybrid
+	}
+	switch c.Descriptions {
+	case DescriptionsBelow, DescriptionsInline, DescriptionsOff:
+	default:
+		c.Descriptions = DescriptionsBelow
 	}
 	return c
 }

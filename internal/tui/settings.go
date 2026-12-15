@@ -80,6 +80,13 @@ var guidanceChoices = []choice{
 	{config.GuidanceGuided, "all of it: every action a host has, spelled out with its key"},
 }
 
+// descriptionChoices are where the host list shows a host's description.
+var descriptionChoices = []choice{
+	{config.DescriptionsBelow, "a faint line under the host, in full width"},
+	{config.DescriptionsInline, "after the name on the same line, as far as it fits"},
+	{config.DescriptionsOff, "only in the host's details"},
+}
+
 var settingsFields = []settingsField{
 	{
 		label:   "Guidance",
@@ -88,6 +95,14 @@ var settingsFields = []settingsField{
 		choices: guidanceChoices,
 		get:     func(c config.Config) string { return c.Guidance },
 		set:     func(c *config.Config, v string) { c.Guidance = v },
+	},
+	{
+		label:   "Descriptions",
+		kind:    fieldChoice,
+		desc:    "Where the host list shows a host's description. The details always show it.",
+		choices: descriptionChoices,
+		get:     func(c config.Config) string { return c.Descriptions },
+		set:     func(c *config.Config, v string) { c.Descriptions = v },
 	},
 	{
 		label:       "Editor",
@@ -313,6 +328,8 @@ func (m *model) applySettings() tea.Cmd {
 	}
 	m.applyClipboard()
 	m.applyMouse()
+	// The Descriptions setting adds or drops rows; the cursor stays on its host.
+	m.buildRows()
 	return m.applyCursorBlink()
 }
 
