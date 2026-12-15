@@ -21,6 +21,8 @@ type meta struct {
 	Version int                  `json:"version"`
 	NextID  int64                `json:"nextId"`
 	Hosts   map[string]*hostMeta `json:"entries"`
+	// Folders is the folder order, empty folders included (see folders.go).
+	Folders []string `json:"folders,omitempty"`
 }
 
 type hostMeta struct {
@@ -31,6 +33,7 @@ type hostMeta struct {
 	LastConnect int64    `json:"lastConnect,omitempty"`
 	Pinned      bool     `json:"pinned,omitempty"`
 	PinOrder    int      `json:"pinOrder,omitempty"`
+	Order       int      `json:"order,omitempty"`
 	DefaultDir  string   `json:"defaultDir,omitempty"`
 	Description string   `json:"description,omitempty"`
 }

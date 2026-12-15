@@ -42,6 +42,9 @@ type Host struct {
 	// PinOrder is 1-based and dense over the pinned hosts (see renumberPins), 0 when unpinned.
 	Pinned   bool
 	PinOrder int
+	// Order is the 1-based manual position within Group ("" included), dense per group;
+	// see folders.go. Hosts() does not sort by it.
+	Order int
 
 	Forwards []Forward
 }
@@ -179,11 +182,12 @@ func (s *Store) load() error {
 		hm := s.meta.get(hosts[i].Alias)
 		hosts[i].ID = hm.ID
 		hosts[i].Tags = append([]string(nil), hm.Tags...)
-		hosts[i].Group = hm.Group
+		hosts[i].Group = strings.TrimSpace(hm.Group)
 		hosts[i].Visits = hm.Visits
 		hosts[i].LastConnect = hm.LastConnect
 		hosts[i].Pinned = hm.Pinned
 		hosts[i].PinOrder = hm.PinOrder
+		hosts[i].Order = hm.Order
 		hosts[i].DefaultDir = hm.DefaultDir
 		hosts[i].Description = hm.Description
 		for j := range hosts[i].Forwards {
@@ -198,12 +202,14 @@ func (s *Store) load() error {
 	sort.SliceStable(hosts, func(i, j int) bool { return hosts[i].ID < hosts[j].ID })
 	s.hosts = hosts
 	s.renumberPins()
+	s.normalizeFolders()
 	return nil
 }
 
 // persist writes the config file before the sidecar: a sidecar entry for a not-yet-written
 // host is harmless, the reverse is not.
 func (s *Store) persist() error {
+	s.normalizeFolders()
 	if err := writeHosts(s.hostsPath, s.hosts); err != nil {
 		return fmt.Errorf("write %s: %w", s.hostsPath, err)
 	}
@@ -216,6 +222,7 @@ func (s *Store) persist() error {
 		hm.LastConnect = h.LastConnect
 		hm.Pinned = h.Pinned
 		hm.PinOrder = h.PinOrder
+		hm.Order = h.Order
 		hm.DefaultDir = h.DefaultDir
 		hm.Description = h.Description
 	}
@@ -279,6 +286,11 @@ func lessHost(a, b Host) bool {
 	if a.Pinned && a.PinOrder != b.PinOrder {
 		return a.PinOrder < b.PinOrder
 	}
+	return lessFrecency(a, b)
+}
+
+// lessFrecency orders most-used first, then most-recent.
+func lessFrecency(a, b Host) bool {
 	if a.Visits != b.Visits {
 		return a.Visits > b.Visits
 	}
@@ -312,6 +324,10 @@ func (s *Store) Upsert(h Host) (int64, error) {
 			existing.ExtraIdentityFiles = append([]string(nil), h.ExtraIdentityFiles...)
 		}
 		existing.Tags = append([]string(nil), h.Tags...)
+		if existing.Group != h.Group {
+			// A host moved by the edit form goes to the end of its new folder.
+			existing.Order = 0
+		}
 		existing.Group = h.Group
 		existing.DefaultDir = h.DefaultDir
 		existing.Description = h.Description
@@ -342,6 +358,7 @@ func (s *Store) insert(h Host) (int64, error) {
 	}
 	// Forwards only ever arrive through AddForward.
 	h.Forwards = nil
+	h.Order = 0 // appended to its folder by persist
 	h.ID = s.meta.get(h.Alias).ID
 	s.hosts = append(s.hosts, h)
 	return h.ID, s.persist()
@@ -658,6 +675,7 @@ func (s *Store) insertLocked(h Host) (int64, error) {
 	if strings.TrimSpace(h.Alias) == "" {
 		return 0, fmt.Errorf("host alias can't be empty")
 	}
+	h.Order = 0 // appended to its folder by persist
 	h.ID = s.meta.get(h.Alias).ID
 	s.hosts = append(s.hosts, h)
 	return h.ID, nil
@@ -666,6 +684,7 @@ func (s *Store) insertLocked(h Host) (int64, error) {
 // normalizeHost applies the defaults the SQLite schema used to apply on write.
 func normalizeHost(h Host) Host {
 	h.Alias = strings.TrimSpace(h.Alias)
+	h.Group = strings.TrimSpace(h.Group)
 	if h.Port == 0 {
 		h.Port = 22
 	}

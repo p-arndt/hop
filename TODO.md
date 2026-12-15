@@ -50,7 +50,7 @@ file tracks *what*, not *why*.
 - [x] **Pin host** (`p`) into a PINNED section; `shift+k`/`shift+j` reorder.
 - [x] **Per-host default directory:** applied to shells and the browser; E2E in Docker.
 - [x] **Re-import `~/.ssh/config`** (`i`); opens automatically on an empty first run.
-- [ ] **Groups/tags UI:** the form sets them, the list doesn't section or filter by them.
+- [ ] **Groups/tags UI:** the form sets them, the list doesn't section or filter by them. `pkg/store` now has folders (= groups) with a manual order (`Folders`, `Host.Order`, `SetHostOrder`, …) that hui uses; the TUI could section by them the same way.
 - [ ] Local file picker for the identity-file field (needs a local-fs adapter).
 
 ## 🔐 Connection & auth

@@ -1,0 +1,1 @@
+Hosts can be sorted into folders with a manual order: folders are the host group, empty folders are kept, and hosts and folders keep the order you give them. Older hop versions drop that order when they save, so update hop together with hui.
