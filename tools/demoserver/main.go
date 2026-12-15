@@ -28,15 +28,16 @@ func main() {
 	addr := flag.String("addr", "127.0.0.1:2222", "loopback address to listen on")
 	khPath := flag.String("known-hosts", "", "write the generated host key to this known_hosts file")
 	seedDB := flag.String("seed-db", "", "write the sample host list into this hop database")
+	seedMeta := flag.String("seed-meta", "", "write the hosts' metadata (folders, visits) here; blank puts it beside -seed-db")
 	clientKey := flag.String("client-key", "", "write a throwaway private key here for hop to authenticate with")
 	flag.Parse()
 
-	if err := run(*addr, *khPath, *seedDB, *clientKey); err != nil {
+	if err := run(*addr, *khPath, *seedDB, *seedMeta, *clientKey); err != nil {
 		log.Fatalln("demoserver:", err)
 	}
 }
 
-func run(addr, khPath, seedDB, clientKey string) error {
+func run(addr, khPath, seedDB, seedMeta, clientKey string) error {
 	if err := requireLoopback(addr); err != nil {
 		return err
 	}
@@ -65,7 +66,7 @@ func run(addr, khPath, seedDB, clientKey string) error {
 		}
 	}
 	if seedDB != "" {
-		if err := seed(seedDB, ln.Addr()); err != nil {
+		if err := seed(seedDB, seedMeta, ln.Addr()); err != nil {
 			return err
 		}
 	}
@@ -161,7 +162,9 @@ func writeKnownHosts(p string, addr net.Addr, key ssh.PublicKey) error {
 }
 
 // seed writes the sample host list into a hop database; every host points at this server.
-func seed(hostsPath string, addr net.Addr) error {
+// Folders and visits live in the metadata file, so a client only sees them when metaPath is
+// the file it reads (its config.json); blank puts it beside hostsPath.
+func seed(hostsPath, metaPath string, addr net.Addr) error {
 	_, portStr, err := net.SplitHostPort(addr.String())
 	if err != nil {
 		return fmt.Errorf("split listen addr: %w", err)
@@ -171,7 +174,7 @@ func seed(hostsPath string, addr net.Addr) error {
 		return fmt.Errorf("parse listen port: %w", err)
 	}
 
-	st, err := store.OpenAt(hostsPath, "")
+	st, err := store.OpenAt(hostsPath, metaPath)
 	if err != nil {
 		return fmt.Errorf("open seed db: %w", err)
 	}
@@ -188,6 +191,8 @@ func seed(hostsPath string, addr net.Addr) error {
 		{alias: "prod-db", user: "postgres", group: "prod", visits: 18},
 		{alias: "staging", user: "deploy", group: "staging", visits: 12},
 		{alias: "build-box", user: "ci", tags: []string{"ci"}, visits: 7},
+		{alias: "vpn", user: "root", visits: 5},
+		{alias: "mail", user: "admin", visits: 3},
 		{alias: "nas", user: "admin", group: "home", visits: 4},
 		{alias: "pi-hole", user: "pi", group: "home", visits: 2},
 		{alias: "router", user: "root", group: "home", visits: 1},

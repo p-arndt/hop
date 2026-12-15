@@ -3,6 +3,7 @@ package main
 import (
 	"io"
 	"net"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -157,7 +158,7 @@ func TestEditorOpensAndQuits(t *testing.T) {
 func TestSeedWritesTheSampleFleet(t *testing.T) {
 	hostsPath := filepath.Join(t.TempDir(), "hop.config")
 	addr := &net.TCPAddr{IP: net.IPv4(127, 0, 0, 1), Port: 2222}
-	if err := seed(hostsPath, addr); err != nil {
+	if err := seed(hostsPath, "", addr); err != nil {
 		t.Fatalf("seed: %v", err)
 	}
 
@@ -171,8 +172,8 @@ func TestSeedWritesTheSampleFleet(t *testing.T) {
 	if err != nil {
 		t.Fatalf("hosts: %v", err)
 	}
-	if len(hosts) != 8 {
-		t.Fatalf("seeded %d hosts, want 8", len(hosts))
+	if len(hosts) != 10 {
+		t.Fatalf("seeded %d hosts, want 10", len(hosts))
 	}
 	if hosts[0].Alias != "prod-web-1" {
 		t.Errorf("first host is %q, want prod-web-1 (the most-visited one)", hosts[0].Alias)
@@ -181,6 +182,29 @@ func TestSeedWritesTheSampleFleet(t *testing.T) {
 		if h.HostName != "localhost" || h.Port != 2222 {
 			t.Errorf("%s points at %s:%d, want localhost:2222", h.Alias, h.HostName, h.Port)
 		}
+	}
+}
+
+// -seed-meta puts the folders where the client reads them, not beside the host file.
+func TestSeedWritesMetadataToSeedMeta(t *testing.T) {
+	dir := t.TempDir()
+	hostsPath := filepath.Join(dir, "hop.config")
+	metaPath := filepath.Join(dir, "cfg", "hop", "config.json")
+	addr := &net.TCPAddr{IP: net.IPv4(127, 0, 0, 1), Port: 2222}
+	if err := seed(hostsPath, metaPath, addr); err != nil {
+		t.Fatalf("seed: %v", err)
+	}
+
+	st, err := store.OpenAt(hostsPath, metaPath)
+	if err != nil {
+		t.Fatalf("open: %v", err)
+	}
+	defer st.Close()
+	if got := st.Folders(); len(got) != 3 {
+		t.Errorf("folders = %v, want home, prod and staging", got)
+	}
+	if _, err := os.Stat(hostsPath + ".json"); !os.IsNotExist(err) {
+		t.Errorf("metadata also written beside the host file (stat err %v)", err)
 	}
 }
 
