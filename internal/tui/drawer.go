@@ -23,9 +23,10 @@ type drawerLandedMsg struct {
 // startDrawerCmd is drawerCmd behind a variable so a test can see where the panel starts.
 var startDrawerCmd = drawerCmd
 
+// The panel is a side shell, so it gets the directory but not the host's startup command.
 func drawerCmd(alias, dir string, cli *sshx.Client, id, cols, rows int, notify chan struct{}) tea.Cmd {
 	return func() tea.Msg {
-		tab, err := newShell(cli, dir, id, cols, rows, notify)
+		tab, err := newShell(cli, dir, "", id, cols, rows, notify)
 		return drawerLandedMsg{alias: alias, tab: tab, err: err}
 	}
 }

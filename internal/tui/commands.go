@@ -62,7 +62,7 @@ func connectCmd(h store.Host, trustedFP string, prompt sshx.Prompter, extra bool
 		if err != nil {
 			return connectedMsg{alias: h.Alias, extra: extra, err: err}
 		}
-		tab, err := newShell(cli, h.DefaultDir, id, cols, rows, notify)
+		tab, err := newShell(cli, h.DefaultDir, h.StartupCommand, id, cols, rows, notify)
 		if err != nil {
 			cli.Close()
 			return connectedMsg{alias: h.Alias, extra: extra, err: err}
@@ -80,9 +80,9 @@ func dialClient(h store.Host, trustedFP string, prompt sshx.Prompter) (*sshx.Cli
 
 // shellCmd opens another shell on an existing client; restore marks one put back by a
 // reconnect, which lands without taking the keyboard.
-func shellCmd(alias, startDir string, cli *sshx.Client, id, cols, rows int, notify chan struct{}, restore bool) tea.Cmd {
+func shellCmd(alias, startDir, startCmd string, cli *sshx.Client, id, cols, rows int, notify chan struct{}, restore bool) tea.Cmd {
 	return func() tea.Msg {
-		tab, err := newShell(cli, startDir, id, cols, rows, notify)
+		tab, err := newShell(cli, startDir, startCmd, id, cols, rows, notify)
 		if err != nil {
 			return connectedMsg{alias: alias, restore: restore, err: err}
 		}
@@ -142,14 +142,14 @@ func watchTunnelCmd(alias string, id int64, tunnel *sshx.Tunnel) tea.Cmd {
 	}
 }
 
-func newShell(cli *sshx.Client, startDir string, id, cols, rows int, notify chan struct{}) (*shellTab, error) {
+func newShell(cli *sshx.Client, startDir, startCmd string, id, cols, rows int, notify chan struct{}) (*shellTab, error) {
 	sess, err := cli.Shell(cols, rows)
 	if err != nil {
 		return nil, err
 	}
 	pane := terminal.New(sess, cols, rows, wake(notify))
 	// Best effort and async: tracks the shell's cwd so the VS Code binding opens it.
-	pane.TrackCwd(cli, startDir)
+	pane.TrackCwd(cli, startDir, startCmd)
 	return &shellTab{id: id, pane: pane, sess: sess}, nil
 }
 

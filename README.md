@@ -119,7 +119,7 @@ exposing anything.</sub>
 | 🛰️ **ProxyCommand & ProxyJump** | Bastions and brokers (`aws ssm`, `cloudflared`, `gcloud`) work exactly as your SSH config describes them. |
 | ✎ **Remote editor tabs** | `enter` on a file runs `$EDITOR` *on the server* in a tab. No download — `:w` writes the real file. |
 | 📂 **VS Code where you are** | `ctrl+o` `c` opens VS Code Remote in the directory the shell is standing in, tracked over OSC 7. |
-| 🏠 **A directory to land in** | Give a host a default directory and every session on it starts there. |
+| 🏠 **A directory to land in** | Give a host a default directory and every session on it starts there, and a startup command (`tmux new -A -s main`, `source ~/my_prefs.sh`) that every new shell on it runs. |
 | ⇅ **Scrollback** | `shift+↑` pauses a shell into its history, with vim-ish paging. |
 | 🔁 **Reconnect after a drop** | Drops are noticed, the last screen is kept, and `r` puts the shells, browser and tunnels back. |
 | 🔐 **Honest host keys** | An unknown key aborts the dial and shows a fingerprint card. A mismatch is always a hard error. |

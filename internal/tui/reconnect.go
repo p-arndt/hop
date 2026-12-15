@@ -172,7 +172,7 @@ func (m *model) applyPlan(alias string) tea.Cmd {
 	for i := len(s.shells); i < plan.shells; i++ {
 		m.nextShID++
 		cols, rows := m.shellSize()
-		cmds = append(cmds, shellCmd(alias, h.DefaultDir, s.client, m.nextShID, cols, rows, m.notify, true))
+		cmds = append(cmds, shellCmd(alias, h.DefaultDir, h.StartupCommand, s.client, m.nextShID, cols, rows, m.notify, true))
 	}
 	if plan.browser && s.browser == nil {
 		bw, bh := m.browserSize(s)

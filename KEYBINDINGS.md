@@ -581,7 +581,7 @@ bare `?` is a question mark the remote is owed, so there it is `ctrl+o` `?` — 
 key, one level in.
 
 The **host form** carries more than an address: a group, a default directory every session on
-that host starts in, an identity file, and `ProxyCommand` / `ProxyJump` for hosts you reach
+that host starts in, a startup command typed into each new shell there, an identity file, and `ProxyCommand` / `ProxyJump` for hosts you reach
 through a bastion. Renaming the alias keeps the host's visit history, so it does not lose its
 place in the [frecency](#navigation--the-sidebar) order.
 

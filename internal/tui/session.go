@@ -302,7 +302,7 @@ func (m *model) openShell(h store.Host, extra bool) tea.Cmd {
 
 	if s != nil && s.client != nil {
 		cols, rows := m.shellSize()
-		return m.withSpinner(extraShellCmd(h.Alias, h.DefaultDir, s.client, m.nextShID, cols, rows, m.notify, false))
+		return m.withSpinner(extraShellCmd(h.Alias, h.DefaultDir, h.StartupCommand, s.client, m.nextShID, cols, rows, m.notify, false))
 	}
 	cols, rows := m.shellSize()
 	return m.withSpinner(connectCmd(h, "", m.prompter(h.Alias), extra, m.nextShID, cols, rows, m.notify))

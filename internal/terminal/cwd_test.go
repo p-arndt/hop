@@ -480,7 +480,7 @@ func TestTrackCwdTypesNothingOntoTheAltScreen(t *testing.T) {
 		t.Fatal("the pane never reported the alt screen")
 	}
 
-	p.TrackCwd(cli, "")
+	p.TrackCwd(cli, "", "")
 
 	if srv.waitForInput(t, "hop_cwd", false) {
 		t.Fatalf("the hook was typed into a full-screen program; it saw %q", srv.shellInput())
@@ -499,7 +499,7 @@ func TestTrackCwdStopsWhenThePaneCloses(t *testing.T) {
 	}
 	p := New(sess, 80, 24, nil)
 
-	p.TrackCwd(cli, "")
+	p.TrackCwd(cli, "", "")
 	// Close while the goroutine is still waiting on the first output.
 	if err := p.Close(); err != nil && !strings.Contains(err.Error(), "closed") {
 		t.Fatalf("Close: %v", err)
@@ -581,7 +581,7 @@ func TestTrackCwdCdsIntoTheDefaultDirectory(t *testing.T) {
 	defer p.Close()
 
 	srv.say("prompt$ ")
-	p.TrackCwd(cli, "/srv/app")
+	p.TrackCwd(cli, "/srv/app", "")
 
 	if !srv.waitForInput(t, "cd '/srv/app'", true) {
 		t.Fatalf("the cd never arrived; the far end saw %q", srv.shellInput())
@@ -604,7 +604,7 @@ func TestTrackCwdSendsTheCdAndTheHookTogether(t *testing.T) {
 	defer p.Close()
 
 	srv.say("prompt$ ")
-	p.TrackCwd(cli, "/srv/app")
+	p.TrackCwd(cli, "/srv/app", "")
 
 	if !srv.waitForInput(t, "hop_cwd", true) {
 		t.Fatalf("the hook never arrived; the far end saw %q", srv.shellInput())
@@ -631,9 +631,57 @@ func TestTrackCwdTypesNothingWithNoDirAndNoHook(t *testing.T) {
 	defer p.Close()
 
 	srv.say("prompt$ ")
-	p.TrackCwd(cli, "")
+	p.TrackCwd(cli, "", "")
 
 	if srv.waitForInput(t, "cd ", false) {
 		t.Fatalf("something was typed into a shell with nothing to do; it saw %q", srv.shellInput())
+	}
+}
+
+// The startup command follows the cd as a line of its own, and a command holding a control
+// byte is never typed.
+func TestTrackCwdTypesTheStartupCommandAfterTheCd(t *testing.T) {
+	for _, c := range []struct {
+		name, cmd string
+		typed     bool
+	}{
+		{"plain", "tmux new -A -s main", true},
+		{"control byte", "tmux\x03 rm -rf ~", false},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			srv := startShellProbeServer(t, "/usr/bin/fish")
+			cli := dialProbeServer(t, srv.addr)
+			defer cli.Close()
+
+			sess, err := cli.Shell(80, 24)
+			if err != nil {
+				t.Fatalf("Shell: %v", err)
+			}
+			p := New(sess, 80, 24, nil)
+			defer p.Close()
+
+			srv.say("prompt$ ")
+			p.TrackCwd(cli, "/srv/app", c.cmd)
+
+			if !srv.waitForInput(t, "cd '/srv/app'", true) {
+				t.Fatalf("the cd never arrived; the far end saw %q", srv.shellInput())
+			}
+			// The command waits out the cd's prompt wait, which the probe never satisfies.
+			deadline := time.Now().Add(promptWait + time.Second)
+			for time.Now().Before(deadline) && !strings.Contains(srv.shellInput(), "tmux") {
+				time.Sleep(20 * time.Millisecond)
+			}
+			in := srv.shellInput()
+			if !c.typed {
+				if strings.Contains(in, "tmux") {
+					t.Fatalf("a command with a control byte was typed; the far end saw %q", in)
+				}
+				return
+			}
+			cd, cmd := strings.Index(in, "cd '/srv/app'\r"), strings.Index(in, " tmux new -A -s main\r")
+			if cd < 0 || cmd < cd {
+				t.Fatalf("want the cd, then the startup command on its own line; the far end saw %q", in)
+			}
+		})
 	}
 }

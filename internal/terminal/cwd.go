@@ -229,18 +229,23 @@ const hookDelay = 2 * time.Second
 // hookGrace is how long an already-integrated shell gets to say so before a hook is typed.
 const hookGrace = 300 * time.Millisecond
 
-// TrackCwd installs the OSC 7 prompt hook on its own goroutine, best effort. Nothing is
-// typed into a non-bash/zsh shell, one already reporting, or one on the alt screen.
-func (p *Pane) TrackCwd(cli *sshx.Client, startDir string) {
+// TrackCwd installs the OSC 7 prompt hook on its own goroutine, best effort, then types
+// startCmd (the host's startup command) as a visible line of its own. Nothing is typed into
+// a shell on the alt screen; no hook goes into a non-bash/zsh shell or one already reporting.
+func (p *Pane) TrackCwd(cli *sshx.Client, startDir, startCmd string) {
 	if cli == nil {
 		return
+	}
+	// Typed raw, so a control byte would act as a key; such a command is not typed at all.
+	if hasControl(startCmd) {
+		startCmd = ""
 	}
 	go func() {
 		var hook string
 		if shell, err := cli.Output(loginShellCmd); err == nil {
 			hook = cwdHookFor(shell)
 		}
-		if hook == "" && startDir == "" {
+		if hook == "" && startDir == "" && startCmd == "" {
 			return
 		}
 		p.waitFirstOutput(hookDelay)
@@ -255,13 +260,21 @@ func (p *Pane) TrackCwd(cli *sshx.Client, startDir string) {
 		if reports {
 			hook = ""
 		}
-		line := startupLine(startDir, hook)
-		if line == "" {
-			return
+		if line := startupLine(startDir, hook); line != "" {
+			// A report is only owed when hop's hook or an already-reporting shell will emit one.
+			p.injectHook(line, hook != "" || reports)
 		}
-		// A report is only owed when hop's hook or an already-reporting shell will emit one.
-		p.injectHook(line, hook != "" || reports)
+		if startCmd != "" && !p.isClosed() {
+			// \x15 kills anything typed meanwhile, as the hook lines do; the space keeps it out
+			// of bash/zsh history when ignorespace is set.
+			p.writeString("\x15 " + startCmd + "\r")
+		}
 	}()
+}
+
+// hasControl reports whether s holds a control byte (newline, ^C, escape, DEL...).
+func hasControl(s string) bool {
+	return strings.ContainsFunc(s, func(r rune) bool { return r < 0x20 || r == 0x7f })
 }
 
 // startupLine is the line typed at a fresh shell's prompt: cd, hook, or both — joined
@@ -269,7 +282,7 @@ func (p *Pane) TrackCwd(cli *sshx.Client, startDir string) {
 func startupLine(dir, hook string) string {
 	// Typed into a live shell, where a control byte acts before any quoting can: a name
 	// holding ^C and a newline would run the rest as a command. Such a directory is skipped.
-	if dir == "" || strings.ContainsFunc(dir, func(r rune) bool { return r < 0x20 || r == 0x7f }) {
+	if dir == "" || hasControl(dir) {
 		return hook
 	}
 	// The hooks' "\x15 " prefix belongs on the joined line exactly once, at the front.

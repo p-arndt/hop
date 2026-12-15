@@ -30,7 +30,8 @@ Bastions and brokers (`aws ssm`, `cloudflared`, `gcloud`) work exactly as your S
 [[ctrl+o]] [[c]] opens VS Code Remote in the directory the shell is standing in, tracked over OSC 7.
 
 ### 🏠 A directory to land in
-Give a host a default directory and every session on it starts there.
+Give a host a default directory and every session on it starts there, and a startup command
+(`tmux new -A -s main`, `source ~/my_prefs.sh`) that every new shell on it runs.
 
 ### ⇅ Scrollback
 [[shift+↑]] pauses a shell into its history, with vim-ish paging.
