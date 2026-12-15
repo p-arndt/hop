@@ -4,6 +4,13 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project
 follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 0.17.0 - 2026-12-15
+
+### Added
+
+- Hosts can be sorted into folders with a manual order: folders are the host group, empty folders are kept, and hosts and folders keep the order you give them. Older hop versions drop that order when they save, so update hop together with hui.
+- Hosts can have a startup command, such as `tmux new -A -s main`, that every new shell on them runs after changing into the default directory.
+
 ## 0.16.0 - 2026-12-15
 
 ### Added
