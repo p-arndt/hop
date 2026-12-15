@@ -161,6 +161,13 @@ func (m *model) submitHostForm() {
 		port = n
 	}
 
+	// Typed raw into each new shell, where a control byte would act as a key.
+	startCmd := strings.TrimSpace(f.buf[hfStartupCommand])
+	if strings.ContainsFunc(startCmd, func(r rune) bool { return r < 0x20 || r == 0x7f }) {
+		m.setStatus(statusErr, "startup command can't hold control characters (tabs, newlines)")
+		return
+	}
+
 	host := store.Host{
 		Alias:          alias,
 		User:           strings.TrimSpace(f.buf[hfUser]),
@@ -171,7 +178,7 @@ func (m *model) submitHostForm() {
 		Group:          strings.TrimSpace(f.buf[hfGroup]),
 		Description:    strings.TrimSpace(f.buf[hfDescription]),
 		DefaultDir:     strings.TrimSpace(f.buf[hfDefaultDir]),
-		StartupCommand: strings.TrimSpace(f.buf[hfStartupCommand]),
+		StartupCommand: startCmd,
 		ProxyJump:      strings.TrimSpace(f.buf[hfProxyJump]),
 		ProxyCommand:   strings.TrimSpace(f.buf[hfProxyCommand]),
 		Visits:         f.visits,

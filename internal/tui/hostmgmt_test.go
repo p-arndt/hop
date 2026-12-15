@@ -373,3 +373,26 @@ func TestHostFormCounterOnlyWhenScrolled(t *testing.T) {
 		}
 	}
 }
+
+// The startup command is saved from the form, and one holding a control byte is refused.
+func TestAddHostStartupCommand(t *testing.T) {
+	m := hostMgmtModel(t)
+	m.handleKey(key(t, "a"))
+	typeRunes(t, m, "web")
+	m.hostForm.cursor = hfStartupCommand
+	m.hostForm.buf[hfStartupCommand] = "tmux\tattach"
+	m.handleKey(key(t, "enter"))
+
+	if !m.hostForm.open || m.statusKind != statusErr {
+		t.Fatal("a startup command with a tab was accepted; want the form kept open with an error")
+	}
+	if _, ok := aliases(t, m)["web"]; ok {
+		t.Fatal("a host with a control byte in its startup command was written anyway")
+	}
+
+	m.hostForm.buf[hfStartupCommand] = "tmux new -A -s main"
+	m.handleKey(key(t, "enter"))
+	if got := aliases(t, m)["web"]; got.StartupCommand != "tmux new -A -s main" {
+		t.Fatalf("stored StartupCommand = %q, want tmux new -A -s main", got.StartupCommand)
+	}
+}

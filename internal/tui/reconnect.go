@@ -151,6 +151,9 @@ func (m *model) reconnect(h store.Host) tea.Cmd {
 	return m.withSpinner(connectCmd(h, "", m.prompter(h.Alias), false, m.nextShID, cols, rows, m.notify))
 }
 
+// restoreShellCmd is shellCmd behind a variable so a test can see what a restored shell runs.
+var restoreShellCmd = shellCmd
+
 // applyPlan restores the rest of the plan once the new connection has landed.
 func (m *model) applyPlan(alias string) tea.Cmd {
 	plan, ok := m.pending[alias]
@@ -172,7 +175,9 @@ func (m *model) applyPlan(alias string) tea.Cmd {
 	for i := len(s.shells); i < plan.shells; i++ {
 		m.nextShID++
 		cols, rows := m.shellSize()
-		cmds = append(cmds, shellCmd(alias, h.DefaultDir, h.StartupCommand, s.client, m.nextShID, cols, rows, m.notify, true))
+		// No startup command: the reconnect's own shell already ran it, and a tmux attach in
+		// every restored shell would mirror one session across all of them.
+		cmds = append(cmds, restoreShellCmd(alias, h.DefaultDir, "", s.client, m.nextShID, cols, rows, m.notify, true))
 	}
 	if plan.browser && s.browser == nil {
 		bw, bh := m.browserSize(s)

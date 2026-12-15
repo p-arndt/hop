@@ -384,3 +384,35 @@ func TestReconnectLandingBuildsTheBrowserAtTheColumnWidth(t *testing.T) {
 			gotW, gotH, wantW, wantH, m.paneW)
 	}
 }
+
+// The reconnect's own shell runs the startup command; the shells restored beside it must not,
+// or a tmux attach in each would mirror one session across all of them.
+func TestRestoredShellsSkipTheStartupCommand(t *testing.T) {
+	m, _, cli := deadModel(t, 3, false)
+	// In the store too: a connect reloads the host list from it.
+	m.hosts[0].StartupCommand = "tmux new -A -s main"
+	if _, err := m.st.Upsert(m.hosts[0]); err != nil {
+		t.Fatalf("Upsert: %v", err)
+	}
+
+	var got []string
+	prev := restoreShellCmd
+	restoreShellCmd = func(_, _, startCmd string, _ *sshx.Client, _, _, _ int, _ chan struct{}, _ bool) tea.Cmd {
+		got = append(got, startCmd)
+		return nil
+	}
+	t.Cleanup(func() { restoreShellCmd = prev })
+
+	m.Update(sessionLostMsg{alias: "web", client: cli})
+	m.handleKey(key(t, "r"))
+	m.Update(connectedMsg{alias: "web", client: &sshx.Client{}, tab: &shellTab{id: 9, pane: fakePane()}})
+
+	if len(got) != 2 {
+		t.Fatalf("restored %d shells, want the 2 beside the reconnect's own", len(got))
+	}
+	for _, cmd := range got {
+		if cmd != "" {
+			t.Fatalf("a restored shell was handed startup command %q, want none", cmd)
+		}
+	}
+}
