@@ -36,6 +36,8 @@ type hostMeta struct {
 	Order       int      `json:"order,omitempty"`
 	DefaultDir  string   `json:"defaultDir,omitempty"`
 	Description string   `json:"description,omitempty"`
+	// StartupCommand is the line typed into each new shell; see Host.StartupCommand.
+	StartupCommand string `json:"startupCommand,omitempty"`
 }
 
 // loadMeta reads the metadata; a missing or corrupt file yields empty metadata rather than

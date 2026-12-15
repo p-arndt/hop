@@ -29,6 +29,7 @@ var hostFormFields = [...]hostFormField{
 	{"Group", "none"},
 	{"Description", "none"},
 	{"Default dir", "home"},
+	{"Startup command", "none"},
 	{"Proxy jump", "none"},
 	{"Proxy command", "none"},
 }
@@ -44,6 +45,7 @@ const (
 	hfGroup
 	hfDescription
 	hfDefaultDir
+	hfStartupCommand
 	hfProxyJump
 	hfProxyCommand
 )
@@ -87,6 +89,7 @@ func (m *model) openHostFormEdit(h store.Host) {
 	f.buf[hfGroup] = h.Group
 	f.buf[hfDescription] = h.Description
 	f.buf[hfDefaultDir] = h.DefaultDir
+	f.buf[hfStartupCommand] = h.StartupCommand
 	f.buf[hfProxyJump] = h.ProxyJump
 	f.buf[hfProxyCommand] = h.ProxyCommand
 
@@ -159,19 +162,20 @@ func (m *model) submitHostForm() {
 	}
 
 	host := store.Host{
-		Alias:        alias,
-		User:         strings.TrimSpace(f.buf[hfUser]),
-		HostName:     strings.TrimSpace(f.buf[hfHostname]),
-		Port:         port,
-		IdentityFile: strings.TrimSpace(f.buf[hfIdentity]),
-		Tags:         splitFormTags(f.buf[hfTags]),
-		Group:        strings.TrimSpace(f.buf[hfGroup]),
-		Description:  strings.TrimSpace(f.buf[hfDescription]),
-		DefaultDir:   strings.TrimSpace(f.buf[hfDefaultDir]),
-		ProxyJump:    strings.TrimSpace(f.buf[hfProxyJump]),
-		ProxyCommand: strings.TrimSpace(f.buf[hfProxyCommand]),
-		Visits:       f.visits,
-		LastConnect:  f.lastConnect,
+		Alias:          alias,
+		User:           strings.TrimSpace(f.buf[hfUser]),
+		HostName:       strings.TrimSpace(f.buf[hfHostname]),
+		Port:           port,
+		IdentityFile:   strings.TrimSpace(f.buf[hfIdentity]),
+		Tags:           splitFormTags(f.buf[hfTags]),
+		Group:          strings.TrimSpace(f.buf[hfGroup]),
+		Description:    strings.TrimSpace(f.buf[hfDescription]),
+		DefaultDir:     strings.TrimSpace(f.buf[hfDefaultDir]),
+		StartupCommand: strings.TrimSpace(f.buf[hfStartupCommand]),
+		ProxyJump:      strings.TrimSpace(f.buf[hfProxyJump]),
+		ProxyCommand:   strings.TrimSpace(f.buf[hfProxyCommand]),
+		Visits:         f.visits,
+		LastConnect:    f.lastConnect,
 	}
 
 	verb := "saved"

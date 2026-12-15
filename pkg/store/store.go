@@ -35,6 +35,9 @@ type Host struct {
 	LastConnect int64
 	// DefaultDir is the remote directory a session starts in; blank means the login default.
 	DefaultDir string
+	// StartupCommand is typed into every new shell after the cd into DefaultDir, e.g. "tmux new -A -s main";
+	// blank runs nothing. hop-only, kept in the metadata sidecar, so plain ssh is unaffected.
+	StartupCommand string
 	// ProxyCommand is OpenSSH's directive: a local program whose stdio carries the transport.
 	ProxyCommand string
 	// ProxyJump is a bastion alias or bare [user@]host[:port]; it wins over ProxyCommand.
@@ -189,6 +192,7 @@ func (s *Store) load() error {
 		hosts[i].PinOrder = hm.PinOrder
 		hosts[i].Order = hm.Order
 		hosts[i].DefaultDir = hm.DefaultDir
+		hosts[i].StartupCommand = hm.StartupCommand
 		hosts[i].Description = hm.Description
 		for j := range hosts[i].Forwards {
 			s.nextForwardID++
@@ -224,6 +228,7 @@ func (s *Store) persist() error {
 		hm.PinOrder = h.PinOrder
 		hm.Order = h.Order
 		hm.DefaultDir = h.DefaultDir
+		hm.StartupCommand = h.StartupCommand
 		hm.Description = h.Description
 	}
 	if err := s.meta.save(s.metaPath); err != nil {
@@ -330,6 +335,7 @@ func (s *Store) Upsert(h Host) (int64, error) {
 		}
 		existing.Group = h.Group
 		existing.DefaultDir = h.DefaultDir
+		existing.StartupCommand = h.StartupCommand
 		existing.Description = h.Description
 		existing.ProxyCommand = h.ProxyCommand
 		existing.ProxyJump = h.ProxyJump

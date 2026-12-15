@@ -631,6 +631,40 @@ func TestDefaultDirRoundTrips(t *testing.T) {
 	}
 }
 
+// The startup command survives a reopen, stays out of the ssh config, and Upsert can clear it.
+func TestStartupCommandRoundTrips(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "hop.config")
+	s, err := OpenAt(path, "")
+	if err != nil {
+		t.Fatalf("OpenAt: %v", err)
+	}
+	defer s.Close()
+
+	const cmd = "tmux new -A -s main"
+	if _, err := s.Add(Host{Alias: "web", HostName: "web.test", StartupCommand: cmd}); err != nil {
+		t.Fatalf("Add: %v", err)
+	}
+	if data, err := os.ReadFile(path); err != nil || strings.Contains(string(data), "tmux") {
+		t.Fatalf("the ssh config holds the startup command (err %v):\n%s", err, data)
+	}
+
+	again, err := OpenAt(path, "")
+	if err != nil {
+		t.Fatalf("reopen: %v", err)
+	}
+	defer again.Close()
+	if h := findHost(t, again, "web"); h == nil || h.StartupCommand != cmd {
+		t.Fatalf("after reopen, host = %+v, want StartupCommand %q", h, cmd)
+	}
+
+	if _, err := again.Upsert(Host{Alias: "web", HostName: "web.test"}); err != nil {
+		t.Fatalf("clearing Upsert: %v", err)
+	}
+	if h := findHost(t, again, "web"); h == nil || h.StartupCommand != "" {
+		t.Fatalf("after clearing, host = %+v, want an empty StartupCommand", h)
+	}
+}
+
 func TestImportSSHConfigReadsProxyDirectives(t *testing.T) {
 	s := newStore(t)
 	path := filepath.Join(t.TempDir(), "config")
