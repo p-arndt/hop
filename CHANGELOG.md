@@ -4,6 +4,13 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project
 follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 0.16.0 - 2026-12-15
+
+### Added
+
+- Hosts can have a description: set it in the host form, and it shows under the host in the sidebar and in its details
+- Settings, Descriptions chooses where the sidebar shows them: on a line below the host, after its name, or not at all
+
 ## 0.15.0 - 2026-12-13
 
 ### Added
