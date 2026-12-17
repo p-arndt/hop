@@ -120,12 +120,6 @@ func TestMoveIntoNewFolder(t *testing.T) {
 	if m.folderCard.mode != folderName {
 		t.Fatal("New folder… did not ask for a name")
 	}
-	typeRunes(t, m, "lab")
-	m.handleKey(key(t, "enter"))
-	if !m.folderCard.open || !strings.Contains(m.status, "already exists") {
-		t.Fatalf("a taken name: card open %v, status %q", m.folderCard.open, m.status)
-	}
-	m.handleKey(key(t, "ctrl+u"))
 	typeRunes(t, m, "dev")
 	m.handleKey(key(t, "enter"))
 	if g := groupOf(t, m, "a"); g != "dev" {
@@ -349,4 +343,121 @@ func TestHostMenuOffersNewFolder(t *testing.T) {
 		}
 	}
 	t.Fatalf("no new folder in the host menu: %v", m.menu.items)
+}
+
+// With no host yet, a new folder is drawn and the cursor stands on it.
+func TestFolderShowsWithNoHosts(t *testing.T) {
+	m := hostMgmtModel(t)
+	m.mode = modeList
+	m.handleKey(key(t, "N"))
+	typeRunes(t, m, "prod")
+	m.handleKey(key(t, "enter"))
+	out := ansi.Strip(m.renderList(30, 10))
+	if !strings.Contains(out, "PROD") || strings.Contains(out, "No hosts yet") {
+		t.Fatalf("the folder is not drawn:\n%s", out)
+	}
+	if f, ok := m.selectedFolder(); !ok || f != "prod" {
+		t.Fatalf("cursor on folder %q %v, want prod", f, ok)
+	}
+	m.handleKey(key(t, "x"))
+	m.handleKey(key(t, "y"))
+	if len(m.st.Folders()) != 0 {
+		t.Fatalf("folders = %v after deleting the only one", m.st.Folders())
+	}
+	if out := ansi.Strip(m.renderList(30, 10)); !strings.Contains(out, "No hosts yet") {
+		t.Fatalf("empty list not drawn:\n%s", out)
+	}
+}
+
+// A name that is a folder in another case is that folder: moved into, never made twice.
+func TestFolderNamesIgnoreCase(t *testing.T) {
+	m := folderModel(t)
+	m.cursor = 2 // c
+	m.openMovePicker(m.hosts[m.filtered[2]])
+	m.folderCard.mode = folderName
+	typeRunes(t, m, "PROD")
+	m.handleKey(key(t, "enter"))
+	if g := groupOf(t, m, "c"); g != "prod" {
+		t.Fatalf("c is in %q, want the existing prod", g)
+	}
+	if got := m.st.Folders(); joined(got) != "prod,lab" {
+		t.Fatalf("folders = %v", got)
+	}
+
+	m.handleKey(key(t, "N"))
+	typeRunes(t, m, "Lab")
+	m.handleKey(key(t, "enter"))
+	if !m.folderCard.open || !strings.Contains(m.status, "already exists") {
+		t.Fatalf("new folder Lab: card %v, status %q", m.folderCard.open, m.status)
+	}
+	m.closeFolderCard()
+
+	m.openFolderRename("lab")
+	m.handleKey(key(t, "ctrl+u"))
+	typeRunes(t, m, "Prod")
+	m.handleKey(key(t, "enter"))
+	if !strings.Contains(m.status, "already exists") {
+		t.Fatalf("rename lab to Prod: status %q", m.status)
+	}
+	// A folder may change its own case.
+	m.handleKey(key(t, "ctrl+u"))
+	typeRunes(t, m, "LAB")
+	m.handleKey(key(t, "enter"))
+	if got := m.st.Folders(); joined(got) != "prod,LAB" {
+		t.Fatalf("folders = %v", got)
+	}
+}
+
+// On a heading the palette offers a new folder once.
+func TestPaletteOnHeadingHasNewFolderOnce(t *testing.T) {
+	m := folderModel(t)
+	m.cursorFolder = "lab"
+	n := 0
+	for _, a := range m.contextActions() {
+		if a.id == keys.FolderAdd {
+			n++
+		}
+	}
+	if n != 1 {
+		t.Fatalf("new folder offered %d times", n)
+	}
+}
+
+// A pinned host still shows its reorder keys while a filter is up: they still work there.
+func TestPinnedReorderHintThroughFilter(t *testing.T) {
+	m := folderModel(t)
+	if err := m.st.SetPinned("a", true); err != nil {
+		t.Fatal(err)
+	}
+	m.reloadHosts()
+	m.filter = "a"
+	m.applyFilter()
+	m.cursor = 0
+	if !canMoveHost(m) {
+		t.Fatal("a pinned host can't be moved through a filter")
+	}
+}
+
+// The details count the pinned members and say where they are.
+func TestFolderDetailsCountPinned(t *testing.T) {
+	m := folderModel(t)
+	if err := m.st.SetPinned("b", true); err != nil {
+		t.Fatal(err)
+	}
+	m.reloadHosts()
+	if got := ansi.Strip(m.renderFolderDetails("prod", 80)); !strings.Contains(got, "2 hosts, 1 pinned") {
+		t.Fatalf("details:\n%s", got)
+	}
+}
+
+// A filter of spaces filters nothing, so moving still works.
+func TestBlankFilterDoesNotBlockMoves(t *testing.T) {
+	m := folderModel(t)
+	m.filter = "  "
+	m.applyFilter()
+	m.cursorFolder = "prod"
+	m.handleKey(key(t, "J"))
+	if got := m.st.Folders(); joined(got) != "lab,prod" {
+		t.Fatalf("folders = %v, status %q", got, m.status)
+	}
 }

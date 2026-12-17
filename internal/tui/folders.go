@@ -165,8 +165,13 @@ func (m *model) submitFolderName() {
 		m.setStatus(statusErr, "folder name can't be empty")
 		return
 	}
+	existing, taken := m.folderNamed(name)
 	switch {
 	case c.folder != "":
+		if taken && existing != c.folder {
+			m.setStatus(statusErr, "folder %q already exists", existing)
+			return
+		}
 		if err := m.st.RenameFolder(c.folder, name); err != nil {
 			m.setStatus(statusErr, "rename folder: %v", err)
 			return
@@ -175,13 +180,17 @@ func (m *model) submitFolderName() {
 		m.reloadHostsAtFolder(name)
 		m.setStatus(statusOK, "renamed folder %s to %s", c.folder, name)
 	case c.alias != "":
-		if slices.Contains(m.folders, name) {
-			m.setStatus(statusErr, "folder %q already exists", name)
-			return
+		// A name that is already a folder is that folder: the host goes into it.
+		if taken {
+			name = existing
 		}
 		m.closeFolderCard()
 		m.moveHostTo(c.alias, name)
 	default:
+		if taken {
+			m.setStatus(statusErr, "folder %q already exists", existing)
+			return
+		}
 		if err := m.st.AddFolder(name); err != nil {
 			m.setStatus(statusErr, "new folder: %v", err)
 			return
@@ -234,7 +243,7 @@ func (m *model) moveHostTo(alias, folder string) {
 // other host within its folder. Order set by hand can't be set while a filter hides some of it.
 func (m *model) moveSelected(delta int) {
 	if folder, ok := m.selectedFolder(); ok {
-		if m.filter != "" {
+		if m.filterOn() {
 			m.setStatus(statusWarn, "clear the filter to move a folder")
 			return
 		}
@@ -253,7 +262,7 @@ func (m *model) moveSelected(delta int) {
 	case !m.manualOrder():
 		m.setStatus(statusWarn, "%s is not pinned — p pins it, or set Host order to manual to arrange hosts by hand", h.Alias)
 		return
-	case m.filter != "":
+	case m.filterOn():
 		m.setStatus(statusWarn, "clear the filter to move a host")
 		return
 	}

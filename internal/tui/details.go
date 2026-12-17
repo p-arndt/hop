@@ -299,10 +299,13 @@ func indent(s, pad string) string {
 // renderFolderDetails is the content area with the cursor on a folder's heading: what it
 // holds and what the keys do to it here.
 func (m *model) renderFolderDetails(folder string, w int) string {
-	n := 0
+	n, pinned := 0, 0
 	for _, h := range m.hosts {
 		if h.Group == folder {
 			n++
+			if h.Pinned {
+				pinned++
+			}
 		}
 	}
 	inner := clamp(w-4, 20, detailsMaxW)
@@ -315,6 +318,10 @@ func (m *model) renderFolderDetails(folder string, w int) string {
 	what := "an empty folder: m on a host moves it here"
 	if n > 0 {
 		what = fmt.Sprintf("a folder of %d %s", n, plural(n, "host", "hosts"))
+	}
+	if pinned > 0 {
+		// The heading counts only the hosts under it; a pinned one shows under PINNED.
+		what += fmt.Sprintf(", %d pinned and shown under PINNED", pinned)
 	}
 	b.WriteString(dimStyle.Render(truncate(what, inner)))
 	b.WriteString("\n\n")

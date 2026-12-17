@@ -73,15 +73,14 @@ var folderSpecs = []spec{
 	{id: keys.HostEdit, label: "rename the folder", host: true},
 	{id: keys.HostPinUp, label: "move the folder up", host: true},
 	{id: keys.HostPinDown, label: "move the folder down", host: true},
-	{id: keys.FolderAdd, host: true},
 	{id: keys.HostDelete, label: "delete the folder", host: true},
 }
 
 // canMoveHost is whether shift+k/j would move the host under the cursor: a pinned one always,
-// another only in order set by hand.
+// even through a filter, another only in order set by hand and with no filter.
 func canMoveHost(m *model) bool {
 	h, ok := m.selectedHost()
-	return ok && m.filter == "" && (h.Pinned || m.manualOrder())
+	return ok && (h.Pinned || (m.manualOrder() && !m.filterOn()))
 }
 
 var globalSpecs = []spec{

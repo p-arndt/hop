@@ -34,10 +34,9 @@ func (m *model) openHostMenu() {
 	if len(items) == 0 {
 		return
 	}
-	if _, onFolder := m.selectedFolder(); !onFolder {
-		// The menu also makes a folder, which a host row's details have no room to list.
-		items = append(items, m.resolve(keys.List, []spec{{id: keys.FolderAdd, host: true}})...)
-	}
+	// The menu also makes a folder. Not a host action, so neither the details nor the
+	// palette list it twice: the palette has it among the global ones.
+	items = append(items, m.resolve(keys.List, []spec{{id: keys.FolderAdd, host: true}})...)
 	m.menu = menuUI{open: true, alias: title, items: items, row: m.cursorScreenRow()}
 	m.clearStatus()
 }

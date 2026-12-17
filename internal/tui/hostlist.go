@@ -195,6 +195,30 @@ func (m *model) buildRows() {
 	if m.cursorFolder != "" && !m.hasFolderRow(m.cursorFolder) {
 		m.cursorFolder = ""
 	}
+	// With no host to stand on, the cursor stands on the first folder, so the bar drawn on
+	// it and the keys acting on it agree.
+	if m.cursorFolder == "" && len(m.filtered) == 0 {
+		for _, r := range m.rows {
+			if r.folder != "" {
+				m.cursorFolder = r.folder
+				break
+			}
+		}
+	}
+}
+
+// filterOn is whether a filter narrows the list; blank space narrows nothing.
+func (m *model) filterOn() bool { return strings.TrimSpace(m.filter) != "" }
+
+// folderNamed is the folder whose name is name ignoring case, spelled as stored. The store
+// tells "Prod" from "prod", which on screen read as the same folder, so hop asks this first.
+func (m *model) folderNamed(name string) (string, bool) {
+	for _, f := range m.folders {
+		if strings.EqualFold(f, name) {
+			return f, true
+		}
+	}
+	return "", false
 }
 
 // sectionRows lays m.filtered out under headings: PINNED, each folder, then HOSTS for the
@@ -202,7 +226,7 @@ func (m *model) buildRows() {
 // when a heading with no match would only be in the way. A pinned host shows under PINNED
 // alone, not under its folder too.
 func (m *model) sectionRows(pinned int) {
-	filtering := strings.TrimSpace(m.filter) != ""
+	filtering := m.filterOn()
 	fi := 0
 	take := func(in func(h store.Host) bool) int {
 		n := 0

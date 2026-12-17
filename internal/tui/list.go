@@ -87,10 +87,11 @@ func (m *model) renderList(w, h int) string {
 	}
 	innerH = max(innerH, 1)
 
+	// Folders draw even with no host yet, so one just made can be seen, renamed and deleted.
 	switch {
-	case len(m.hosts) == 0:
+	case len(m.hosts) == 0 && len(m.rows) == 0:
 		b.WriteString(m.renderEmptyList(innerW))
-	case len(m.filtered) == 0:
+	case len(m.rows) == 0:
 		b.WriteString(faint.Render(truncate("no host matches "+stripControl(m.filter), innerW)))
 	default:
 		b.WriteString(m.renderRows(innerW, innerH))
