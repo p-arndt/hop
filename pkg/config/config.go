@@ -41,7 +41,19 @@ type Config struct {
 	// Where the host list shows a host's description: one of the Descriptions* constants;
 	// empty or unknown means DescriptionsBelow.
 	Descriptions string `json:"descriptions"`
+
+	// How the host list orders the hosts in a section: one of the HostOrder* constants; empty
+	// or unknown means HostOrderFrecency.
+	HostOrder string `json:"hostOrder"`
 }
+
+// How the host list orders the hosts inside a section, stored as words like the guidance profiles.
+const (
+	// HostOrderFrecency puts the most used hosts first and moves them as you connect.
+	HostOrderFrecency = "frecency"
+	// HostOrderManual keeps the order set by hand (store.Host.Order), the one hui shows too.
+	HostOrderManual = "manual"
+)
 
 // Where the sidebar shows host descriptions, stored as words like the guidance profiles.
 const (
@@ -67,6 +79,7 @@ func Default() Config {
 		Accent:       DefaultAccent,
 		Guidance:     GuidanceHybrid,
 		Descriptions: DescriptionsBelow,
+		HostOrder:    HostOrderFrecency,
 		Mouse:        true,
 		Clipboard:    true,
 	}
@@ -143,6 +156,11 @@ func (c Config) normalized() Config {
 	case DescriptionsBelow, DescriptionsInline, DescriptionsOff:
 	default:
 		c.Descriptions = DescriptionsBelow
+	}
+	switch c.HostOrder {
+	case HostOrderFrecency, HostOrderManual:
+	default:
+		c.HostOrder = HostOrderFrecency
 	}
 	return c
 }

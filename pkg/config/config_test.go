@@ -33,6 +33,7 @@ func TestSaveLoadRoundTrip(t *testing.T) {
 		OpenWith:     "code -n",
 		Guidance:     GuidanceGuided,
 		Descriptions: DescriptionsInline,
+		HostOrder:    HostOrderManual,
 		Keybindings:  map[string]string{"list.pin": "z"},
 	}
 	if err := want.Save(); err != nil {
