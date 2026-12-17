@@ -32,6 +32,7 @@ func hostMgmtModel(t *testing.T, seed ...store.Host) *model {
 	}
 
 	m := &model{st: st, hosts: hosts, sessions: map[string]*session{}, notify: make(chan struct{}, 1), cfg: config.Default(), layout: layout{width: 100, height: 30}}
+	m.folders = st.Folders()
 	m.applyFilter()
 	return m
 }

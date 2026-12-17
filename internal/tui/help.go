@@ -85,15 +85,15 @@ func (m *model) helpLeft() []helpSection {
 		list = append(list, row{"j k h l", "vim keys: off — " + m.binds.Keycap(keys.Settings) + " to turn on"})
 	}
 	list = append(list, m.helpRows(keys.List,
-		keys.Menu, keys.Palette, keys.Filter, keys.HostAdd, keys.HostImport)...)
+		keys.Menu, keys.Palette, keys.Filter, keys.HostAdd, keys.FolderAdd, keys.HostImport)...)
 	list = append(list, m.helpRows(keys.List, keys.Help, keys.Quit)...)
 
 	host := m.helpRows(keys.List,
 		keys.In, keys.HostNewShell, keys.HostShell, keys.HostBrowser, keys.HostTunnels,
-		keys.HostTunnelUI, keys.HostVSCode, keys.HostEdit, keys.HostDelete, keys.HostPin)
+		keys.HostTunnelUI, keys.HostVSCode, keys.HostEdit, keys.HostDelete, keys.HostPin, keys.HostMove)
 	host = append(host, row{
 		m.binds.Keycap(keys.HostPinUp) + " " + m.binds.Keycap(keys.HostPinDown),
-		"move a pinned host in its section"})
+		"move a host in its section, or a folder among the folders"})
 	host = append(host, m.helpRows(keys.List, keys.HostDrop, keys.HostReconnec, keys.Settings)...)
 	host = append(host, row{"1…9", "straight to that tab"})
 

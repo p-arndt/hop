@@ -25,7 +25,12 @@ write into `~/.ssh/hop.config` by hand shows up in hop. hop rewrites that file w
 add, edit or remove a host, so comments inside it are not preserved — hosts you want hop
 to leave alone belong in `~/.ssh/config` itself.
 
-Anything OpenSSH has no keyword for — tags, groups, pin order, how often you connect — is
+A folder's jump host is the one exception that lands in `hop.config` too: hop writes it as a
+`Host` block per folder after the hosts, naming the hosts that take it, so `ssh` routes them
+the same way hop does. A host's own `ProxyJump` still wins, and `ProxyJump none` opts a host
+out.
+
+Anything OpenSSH has no keyword for — tags, folders, pin order, how often you connect — is
 hop's own preference about a host, so it sits under the `hosts` key of `config.json`
 alongside the rest of your settings, out of `~/.ssh` entirely. Losing that key costs your
 pins and ordering, never a host.

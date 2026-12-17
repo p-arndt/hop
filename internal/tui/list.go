@@ -29,13 +29,15 @@ type listRow struct {
 	fi    int
 	// tab is the place a tab row stands for; its alias is empty on a host row.
 	tab target
+	// folder is set on a folder's heading, the one heading the cursor stands on.
+	folder string
 	// desc marks the description line drawn under the host at fi. It stands for that host
 	// (a click on it is a click on the host) but the cursor never stops on it.
 	desc bool
 }
 
-// selectable is whether the cursor can stand on r: a host or a tab.
-func (r listRow) selectable() bool { return r.heading == "" && !r.desc }
+// selectable is whether the cursor can stand on r: a host, a tab, or a folder's heading.
+func (r listRow) selectable() bool { return (r.heading == "" && !r.desc) || r.folder != "" }
 
 // descMode is where the host list shows descriptions; a model without a loaded config
 // (tests) gets the default.
@@ -150,7 +152,7 @@ func (m *model) renderRows(w, h int) string {
 		var row string
 		switch {
 		case r.heading != "":
-			row = truncate(m.sectionHeading(r), roww)
+			row = truncate(m.sectionHeading(r, i == cursor), roww)
 		case r.desc:
 			row = m.renderDescRow(m.hosts[m.filtered[r.fi]], i-1 == cursor, roww)
 		case r.tab.alias != "":
@@ -167,8 +169,18 @@ func (m *model) renderRows(w, h int) string {
 	return strings.Join(lines, "\n")
 }
 
-func (m *model) sectionHeading(r listRow) string {
-	title := sectionCap.Render(r.heading)
+// sectionHeading is a section's title and how many hosts it holds. A folder's is in capitals
+// like the fixed ones, and takes the cursor's bar when the cursor stands on it.
+func (m *model) sectionHeading(r listRow, selected bool) string {
+	// One column in, like the hosts, so the cursor's bar has its own column on a folder.
+	title := " " + sectionCap.Render(r.heading)
+	if r.folder != "" {
+		name := strings.ToUpper(stripControl(r.folder))
+		title = " " + sectionCap.Render(name)
+		if selected {
+			title = accentText.Render(cursorMark.text) + cursorText.Render(name)
+		}
+	}
 	if m.filter != "" && r.count != r.total {
 		return title + faint.Render(fmt.Sprintf("  %d/%d", r.count, r.total))
 	}

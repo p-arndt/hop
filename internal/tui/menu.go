@@ -22,15 +22,19 @@ type menuUI struct {
 
 // openHostMenu opens nothing rather than an empty box when no action is available.
 func (m *model) openHostMenu() {
-	h, ok := m.selectedHost()
+	title, ok := m.selectedFolder()
 	if !ok {
-		return
+		h, hok := m.selectedHost()
+		if !hok {
+			return
+		}
+		title = h.Alias
 	}
 	items := m.availableHostActions()
 	if len(items) == 0 {
 		return
 	}
-	m.menu = menuUI{open: true, alias: h.Alias, items: items, row: m.cursorScreenRow()}
+	m.menu = menuUI{open: true, alias: title, items: items, row: m.cursorScreenRow()}
 	m.clearStatus()
 }
 

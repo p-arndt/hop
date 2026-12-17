@@ -113,6 +113,8 @@ type model struct {
 
 	st    *store.Store
 	hosts []store.Host
+	// folders is the store's folder order, empty folders included; each heads a section.
+	folders []string
 
 	// filtered holds indices into hosts; highlights holds, per hosts-index, the matched rune offsets.
 	filtered   []int
@@ -124,6 +126,8 @@ type model struct {
 	cursor int
 	// cursorTab is the tab row under its host the cursor stands on, zero on the host's own row.
 	cursorTab target
+	// cursorFolder is the folder whose heading the cursor stands on, "" on a host or tab row.
+	cursorFolder string
 	// fold is the user's word on which hosts show their tabs; see expanded.
 	fold map[string]bool
 
@@ -192,6 +196,7 @@ type model struct {
 	palette    paletteUI
 	hostSwitch hostSwitchUI
 	menu       menuUI
+	folderCard folderUI
 
 	importer importUI
 

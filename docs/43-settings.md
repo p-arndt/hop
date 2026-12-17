@@ -28,6 +28,7 @@ The accent is a swatch strip that recolours hop as you walk it.
 | Setting | What it is | Blank means |
 | --- | --- | --- |
 | Guidance | how much of the keyboard hop keeps on screen — `keys`, `hybrid` or `guided`, walked with [[←]]/[[→]] (see [Actions](#actions)) | `hybrid` |
+| Host order | how the hosts inside a folder are ordered — `frecency` (most used first) or `manual` (where [[shift+k]]/[[shift+j]] put them) | `frecency` |
 | Editor | the command [[enter]] runs on the remote host, e.g. `nvim`, `vim -R` | auto: remote `$EDITOR`, else probe for nvim/vim/vi/nano |
 | Download dir | where [[d]] puts a file | `~/Downloads` |
 | Accent colour | picked from the swatch strip with [[←]]/[[→]], or typed | `212`, hop's pink |

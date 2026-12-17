@@ -40,6 +40,8 @@ func (m *model) handleKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 		return m.handleHostSwitchKey(msg)
 	case m.menu.open:
 		return m.handleMenuKey(msg)
+	case m.folderCard.open:
+		return m.handleFolderKey(msg)
 	case m.hostForm.open:
 		return m.handleHostFormKey(msg)
 	case m.importer.open:
@@ -248,6 +250,10 @@ func (m *model) doList(a keys.Action) (tea.Model, tea.Cmd) {
 		m.openImport(false)
 
 	case keys.HostEdit:
+		if folder, ok := m.selectedFolder(); ok {
+			m.openFolderRename(folder)
+			return m, nil
+		}
 		h, ok := m.selectedHost()
 		if !ok {
 			return m, nil
@@ -258,12 +264,26 @@ func (m *model) doList(a keys.Action) (tea.Model, tea.Cmd) {
 		m.togglePin()
 
 	case keys.HostPinUp:
-		m.movePin(-1)
+		m.moveSelected(-1)
 
 	case keys.HostPinDown:
-		m.movePin(1)
+		m.moveSelected(1)
+
+	case keys.HostMove:
+		h, ok := m.selectedHost()
+		if !ok {
+			return m, nil
+		}
+		m.openMovePicker(h)
+
+	case keys.FolderAdd:
+		m.openFolderNew()
 
 	case keys.HostDelete:
+		if folder, ok := m.selectedFolder(); ok {
+			m.openFolderDelete(folder)
+			return m, nil
+		}
 		// On a tab row, or a recent place, the same key closes the tab: the row is what x
 		// points at, and a host is only deleted from its own row.
 		if t, ok := m.closableUnderCursor(); ok {

@@ -75,6 +75,8 @@ const (
 	HostPin      Action = "list.pin"
 	HostPinUp    Action = "list.pin-up"
 	HostPinDown  Action = "list.pin-down"
+	HostMove     Action = "list.move-to-folder"
+	FolderAdd    Action = "list.new-folder"
 	HostShell    Action = "list.focus-shell"
 	HostNewShell Action = "list.new-shell"
 	HostBrowser  Action = "list.browser"
@@ -225,13 +227,15 @@ var defaults = []Binding{
 	{Action: HostTunnels, Layer: List, Keys: []string{"t"}, Label: "start / stop all tunnels"},
 	{Action: HostTunnelUI, Layer: List, Keys: []string{"T"}, Show: "shift+t", Label: "manage tunnel definitions"},
 	{Action: HostVSCode, Layer: List, Keys: []string{"o"}, Label: "open in VS Code Remote"},
-	{Action: HostEdit, Layer: List, Keys: []string{"e"}, Label: "edit this host"},
+	{Action: HostEdit, Layer: List, Keys: []string{"e"}, Label: "edit this host, or rename the folder"},
 	{Action: HostPin, Layer: List, Keys: []string{"p"}, Label: "pin it to the top / unpin"},
-	{Action: HostPinUp, Layer: List, Keys: []string{"K"}, Show: "shift+k", Label: "move a pinned host up"},
-	{Action: HostPinDown, Layer: List, Keys: []string{"J"}, Show: "shift+j", Label: "move a pinned host down"},
+	{Action: HostPinUp, Layer: List, Keys: []string{"K"}, Show: "shift+k", Label: "move the host or folder up"},
+	{Action: HostPinDown, Layer: List, Keys: []string{"J"}, Show: "shift+j", Label: "move the host or folder down"},
+	{Action: HostMove, Layer: List, Keys: []string{"m"}, Label: "move the host to a folder"},
+	{Action: FolderAdd, Layer: List, Keys: []string{"N"}, Show: "shift+n", Label: "new folder"},
 	{Action: HostDrop, Layer: List, Keys: []string{"d"}, Label: "disconnect everything on it"},
 	{Action: HostReconnec, Layer: List, Keys: []string{"r"}, Label: "reconnect a dropped session"},
-	{Action: HostDelete, Layer: List, Keys: []string{"x"}, Label: "delete this host"},
+	{Action: HostDelete, Layer: List, Keys: []string{"x"}, Label: "delete this host, or the folder"},
 	{Action: HostAdd, Layer: List, Keys: []string{"a"}, Label: "add a new host"},
 	{Action: HostImport, Layer: List, Keys: []string{"i"}, Label: "import an ssh config"},
 	{Action: Filter, Layer: List, Keys: []string{"/"}, Label: "filter the hosts"},

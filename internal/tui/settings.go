@@ -87,6 +87,12 @@ var descriptionChoices = []choice{
 	{config.DescriptionsOff, "only in the host's details"},
 }
 
+// hostOrderChoices are how the hosts in a folder are ordered.
+var hostOrderChoices = []choice{
+	{config.HostOrderFrecency, "most used first; they move as you connect"},
+	{config.HostOrderManual, "where you put them, as in hui; shift+k/j moves one"},
+}
+
 var settingsFields = []settingsField{
 	{
 		label:   "Guidance",
@@ -103,6 +109,14 @@ var settingsFields = []settingsField{
 		choices: descriptionChoices,
 		get:     func(c config.Config) string { return c.Descriptions },
 		set:     func(c *config.Config, v string) { c.Descriptions = v },
+	},
+	{
+		label:   "Host order",
+		kind:    fieldChoice,
+		desc:    "How hosts are ordered inside a folder. shift+k/j arrange them by hand in manual.",
+		choices: hostOrderChoices,
+		get:     func(c config.Config) string { return c.HostOrder },
+		set:     func(c *config.Config, v string) { c.HostOrder = v },
 	},
 	{
 		label:       "Editor",
@@ -328,8 +342,8 @@ func (m *model) applySettings() tea.Cmd {
 	}
 	m.applyClipboard()
 	m.applyMouse()
-	// The Descriptions setting adds or drops rows; the cursor stays on its host.
-	m.buildRows()
+	// Descriptions adds or drops rows and Host order reorders them; the cursor stays on its host.
+	m.applyFilter()
 	return m.applyCursorBlink()
 }
 

@@ -29,6 +29,10 @@ func (m *model) handlePaste(text string) (tea.Model, tea.Cmd) {
 		m.hostForm.buf[m.hostForm.cursor] += pasteInline(text)
 	case m.importer.open:
 		m.importer.path += pasteInline(text)
+	case m.folderCard.open:
+		if m.folderCard.mode == folderName {
+			m.folderCard.buf += pasteInline(text)
+		}
 	case m.hostSwitch.open:
 		m.hostSwitch.query += pasteInline(text)
 		m.filterHostSwitch()
@@ -153,7 +157,7 @@ func pastable(msg tea.KeyPressMsg) bool {
 func (m *model) cardOpen() bool {
 	return m.auth.open || m.help || m.hostKey.open || m.confirm.open ||
 		m.hostForm.open || m.importer.open || m.tunnels.open || m.settings.open ||
-		m.palette.open || m.hostSwitch.open || m.menu.open || m.guidance.open
+		m.palette.open || m.hostSwitch.open || m.menu.open || m.guidance.open || m.folderCard.open
 }
 
 // forwardingPane reports whether the keyboard belongs to a remote program: a live shell pane

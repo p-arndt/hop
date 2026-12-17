@@ -51,7 +51,8 @@ file tracks *what*, not *why*.
 - [x] **Per-host default directory:** applied to shells and the browser; E2E in Docker.
 - [x] **Per-host startup command:** typed into every new shell after the cd (not the terminal panel).
 - [x] **Re-import `~/.ssh/config`** (`i`); opens automatically on an empty first run.
-- [ ] **Groups/tags UI:** the form sets them, the list doesn't section or filter by them. `pkg/store` now has folders (= groups) with a manual order (`Folders`, `Host.Order`, `SetHostOrder`, …) that hui uses; the TUI could section by them the same way.
+- [x] **Folders in the sidebar:** one section per folder in the store's order (empty ones too), headings the cursor stops on (`e` rename, `x` delete, `shift+k`/`shift+j` reorder), `m` moves a host, `shift+n` adds a folder, and a **Host order** setting (`frecency` / `manual`) for the hosts inside one. The form's Group is now Folder.
+- [ ] **Tags UI:** the form sets tags; the list doesn't filter by them.
 - [ ] Local file picker for the identity-file field (needs a local-fs adapter).
 
 ## 🔐 Connection & auth
@@ -63,7 +64,7 @@ file tracks *what*, not *why*.
 - [x] **E2E 2FA against a real server:** four auth shapes in Docker, `HOP_DOCKER_E2E=1` / `just test-e2e`.
 - [x] **Reconnect:** keepalives detect a dead link; `r` restores the session's shape (not editor tabs).
 - [x] **ProxyCommand / ProxyJump** (#13): `sshx/proxy.go`, imported and editable; no shell, argv only.
-- [x] **Folder jump host:** `Store.SetFolderProxyJump` lends a folder's hosts a ProxyJump they don't set themselves (`ProxyJump none` opts out); `hop.config` carries it as one Host block per folder so plain ssh agrees, and dials use `Host.EffectiveProxyJump`. The TUI shows it under "via" but has no folder UI to set it.
+- [x] **Folder jump host:** `Store.SetFolderProxyJump` lends a folder's hosts a ProxyJump they don't set themselves (`ProxyJump none` opts out); `hop.config` carries it as one Host block per folder so plain ssh agrees, and dials use `Host.EffectiveProxyJump`. The TUI shows it under "via"; setting it is hui's (the TUI's folders have no jump host field).
 - [ ] Deferred: PuTTY session import.
 
 ## ⌨️ Terminal / UX polish

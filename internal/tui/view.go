@@ -108,6 +108,8 @@ func (m *model) modalCard() string {
 		return m.renderHostForm()
 	case m.importer.open:
 		return m.renderImport()
+	case m.folderCard.open:
+		return m.renderFolderCard()
 	case m.tunnels.open:
 		return m.renderTunnels()
 	case m.settings.open:
@@ -452,6 +454,10 @@ var footerCardArms = []footerArm{
 			keyHint("esc", "cancel"), keyHint("ctrl+u", "clear")),
 	},
 	{
+		when:  func(m *model) bool { return m.folderCard.open },
+		hints: func(m *model) ([]string, []string) { return m.folderHints() },
+	},
+	{
 		// esc skips a step on a first run rather than abandoning one the user asked for.
 		when: func(m *model) bool { return m.importer.open },
 		hints: func(m *model) ([]string, []string) {
@@ -734,8 +740,25 @@ func (m *model) listHints() (core, extra []string) {
 		extra = without(extra, m.hint(keys.List, keys.HostDelete, "delete"))
 	}
 	// Only for a host you can reconnect; otherwise the slot goes to adding one.
+	if _, ok := m.selectedFolder(); ok {
+		// On a folder's heading the host keys mean the folder.
+		core = []string{
+			m.hint(keys.List, keys.HostEdit, "rename"),
+			m.hint(keys.List, keys.HostDelete, "delete folder"),
+			keyHint(m.binds.Keycap(keys.HostPinUp)+m.binds.Keycap(keys.HostPinDown), "move"),
+		}
+		extra = []string{
+			m.hint(keys.List, keys.FolderAdd, "new folder"),
+			m.hint(keys.List, keys.Menu, "actions"),
+			m.hint(keys.List, keys.Palette, "search actions"),
+			keyHint("↑↓", "move"),
+			m.hint(keys.List, keys.Settings, "settings"),
+			m.hint(keys.List, keys.Quit, "quit"),
+		}
+		return core, extra
+	}
 	if h, ok := m.selectedHost(); ok {
-		if h.Pinned {
+		if canMoveHost(m) {
 			extra = append(extra, keyHint(
 				m.binds.Keycap(keys.HostPinUp)+m.binds.Keycap(keys.HostPinDown), "reorder"))
 		}

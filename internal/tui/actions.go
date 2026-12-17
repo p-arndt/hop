@@ -52,7 +52,7 @@ var hostSpecs = []spec{
 	{id: keys.HostTunnels, host: true},
 	{id: keys.HostTunnelUI, host: true},
 	{id: keys.HostVSCode, host: true},
-	{id: keys.HostEdit, host: true},
+	{id: keys.HostEdit, label: "edit this host", host: true},
 	{id: keys.HostPin, label: "pin it to the top", host: true, ok: func(m *model) bool {
 		h, ok := m.selectedHost()
 		return ok && !h.Pinned
@@ -64,11 +64,29 @@ var hostSpecs = []spec{
 	{id: keys.HostDrop, host: true, ok: func(m *model) bool {
 		return m.selectedSession() != nil
 	}},
-	{id: keys.HostDelete, host: true},
+	{id: keys.HostMove, host: true},
+	{id: keys.HostDelete, label: "delete this host", host: true},
+}
+
+// folderSpecs is what the menu offers on a folder's heading: the host keys, meaning the folder.
+var folderSpecs = []spec{
+	{id: keys.HostEdit, label: "rename the folder", host: true},
+	{id: keys.HostPinUp, label: "move the folder up", host: true},
+	{id: keys.HostPinDown, label: "move the folder down", host: true},
+	{id: keys.FolderAdd, host: true},
+	{id: keys.HostDelete, label: "delete the folder", host: true},
+}
+
+// canMoveHost is whether shift+k/j would move the host under the cursor: a pinned one always,
+// another only in order set by hand.
+func canMoveHost(m *model) bool {
+	h, ok := m.selectedHost()
+	return ok && m.filter == "" && (h.Pinned || m.manualOrder())
 }
 
 var globalSpecs = []spec{
 	{id: keys.HostAdd},
+	{id: keys.FolderAdd},
 	{id: keys.HostImport},
 	{id: keys.Filter},
 	{id: keys.Settings},
@@ -206,6 +224,9 @@ func (m *model) contextActions() []action {
 
 // availableHostActions is what can be done to the host under the cursor right now.
 func (m *model) availableHostActions() []action {
+	if _, ok := m.selectedFolder(); ok {
+		return m.resolve(keys.List, folderSpecs)
+	}
 	if _, ok := m.selectedHost(); !ok {
 		return nil
 	}

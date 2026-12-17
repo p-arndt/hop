@@ -72,7 +72,7 @@ func (m *model) renderDetails(w int) string {
 	}
 	switch {
 	case h.Group != "":
-		right = append(right, [2]string{"group", stripControl(h.Group)})
+		right = append(right, [2]string{"folder", stripControl(h.Group)})
 	case len(h.Tags) > 0:
 		right = append(right, [2]string{"tags", stripControl(strings.Join(h.Tags, ", "))})
 	}

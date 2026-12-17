@@ -34,15 +34,25 @@ func (m *model) reloadHostsSelecting(alias string) {
 		return
 	}
 	m.hosts = hosts
+	m.folders = m.st.Folders()
 	m.applyFilter()
 	if alias == "" {
 		return
 	}
 	for i, idx := range m.filtered {
 		if m.hosts[idx].Alias == alias {
-			m.cursor, m.cursorTab, m.recentAt = i, target{}, 0
+			m.cursor, m.cursorTab, m.recentAt, m.cursorFolder = i, target{}, 0, ""
 			return
 		}
+	}
+}
+
+// reloadHostsAtFolder re-reads the list and stands the cursor on folder's heading, for a
+// folder just created, renamed or moved.
+func (m *model) reloadHostsAtFolder(folder string) {
+	m.reloadHostsSelecting("")
+	if m.hasFolderRow(folder) {
+		m.cursorFolder, m.cursorTab, m.recentAt = folder, target{}, 0
 	}
 }
 
@@ -58,7 +68,7 @@ func (m *model) applyFilter() {
 		for i := range m.hosts {
 			m.filtered = append(m.filtered, i)
 		}
-		// The store hands hosts over pinned-first, so this is already in section order.
+		m.arrange()
 		m.buildRows()
 		m.clampCursor()
 		return
@@ -86,38 +96,50 @@ func (m *model) applyFilter() {
 			m.highlights[mt.Index] = in
 		}
 	}
-	// A pin outranks match score; the partition is stable, so ranking survives inside it.
-	m.pinnedFirst()
+	// A section outranks match score; the sort is stable, so ranking survives inside it.
+	m.arrange()
 	m.buildRows()
 	m.clampCursor()
 }
 
-// pinnedFirst orders pinned hosts by pin order, not match score: shift+j/k move within the
-// order the user arranged by hand.
-func (m *model) pinnedFirst() {
-	sorted := make([]int, 0, len(m.filtered))
-	for _, idx := range m.filtered {
-		if m.hosts[idx].Pinned {
-			sorted = append(sorted, idx)
+// arrange puts m.filtered in section order: the pinned hosts by pin order, then each folder
+// in the store's folder order, then the hosts in none. Inside a folder or the hosts in none,
+// the Host order setting decides: by hand (Host.Order), or as the hosts came, which is
+// frecency, or match score while filtering.
+func (m *model) arrange() {
+	manual := m.manualOrder()
+	at := make(map[string]int, len(m.folders))
+	for i, f := range m.folders {
+		at[f] = i + 1
+	}
+	section := func(h store.Host) int {
+		if h.Pinned {
+			return 0
 		}
+		if i, ok := at[h.Group]; ok {
+			return i
+		}
+		// No folder, or a group the folder list has not caught up with: the last section,
+		// as sectionRows draws it.
+		return len(m.folders) + 1
 	}
-	if len(sorted) == 0 {
-		return
-	}
-	sort.SliceStable(sorted, func(a, b int) bool {
-		return m.hosts[sorted[a]].PinOrder < m.hosts[sorted[b]].PinOrder
+	sort.SliceStable(m.filtered, func(a, b int) bool {
+		ha, hb := m.hosts[m.filtered[a]], m.hosts[m.filtered[b]]
+		if sa, sb := section(ha), section(hb); sa != sb {
+			return sa < sb
+		}
+		switch {
+		case ha.Pinned:
+			return ha.PinOrder < hb.PinOrder
+		case manual:
+			return ha.Order < hb.Order
+		}
+		return false
 	})
-	if len(sorted) == len(m.filtered) {
-		m.filtered = append(m.filtered[:0], sorted...)
-		return
-	}
-	for _, idx := range m.filtered {
-		if !m.hosts[idx].Pinned {
-			sorted = append(sorted, idx)
-		}
-	}
-	m.filtered = append(m.filtered[:0], sorted...)
 }
+
+// manualOrder is whether hosts keep the order set by hand rather than frecency.
+func (m *model) manualOrder() bool { return m.cfg.HostOrder == config.HostOrderManual }
 
 // recentRows is how many recent places the content area offers with no host in front.
 const recentRows = 5
@@ -135,41 +157,88 @@ func (m *model) buildRows() {
 	}
 	m.recentAt = min(m.recentAt, len(m.recent))
 
-	pinned, matched := 0, 0
+	pinned := 0
 	for _, h := range m.hosts {
 		if h.Pinned {
 			pinned++
 		}
 	}
-	for _, idx := range m.filtered {
-		if m.hosts[idx].Pinned {
-			matched++
-		}
-	}
-	if pinned == 0 {
+	if pinned == 0 && len(m.folders) == 0 {
 		for i := range m.filtered {
 			m.hostRows(i)
 		}
 	} else {
-		if matched > 0 {
-			m.rows = append(m.rows, listRow{heading: "PINNED", count: matched, total: pinned})
-		}
-		for i := 0; i < matched; i++ {
-			m.hostRows(i)
-		}
-		if rest := len(m.filtered) - matched; rest > 0 {
-			m.rows = append(m.rows, listRow{heading: "HOSTS", count: rest, total: len(m.hosts) - pinned})
-			for i := matched; i < len(m.filtered); i++ {
-				m.hostRows(i)
-			}
-		}
+		m.sectionRows(pinned)
 	}
 
 	// The cursor rides its entry: a tab that closed, or a host folded up under it, puts it
-	// back on the host.
+	// back on the host; a folder heading that went (deleted, or filtered away) does too.
 	if m.cursorTab.alias != "" && !m.rowOf(m.cursor, m.cursorTab) {
 		m.cursorTab = target{}
 	}
+	if m.cursorFolder != "" && !m.hasFolderRow(m.cursorFolder) {
+		m.cursorFolder = ""
+	}
+}
+
+// sectionRows lays m.filtered out under headings: PINNED, each folder, then HOSTS for the
+// hosts in none. A folder shows even empty, so it can be filled, except while filtering,
+// when a heading with no match would only be in the way. A pinned host shows under PINNED
+// alone, not under its folder too.
+func (m *model) sectionRows(pinned int) {
+	filtering := strings.TrimSpace(m.filter) != ""
+	fi := 0
+	take := func(in func(h store.Host) bool) int {
+		n := 0
+		for fi+n < len(m.filtered) && in(m.hosts[m.filtered[fi+n]]) {
+			n++
+		}
+		return n
+	}
+	total := func(in func(h store.Host) bool) int {
+		n := 0
+		for _, h := range m.hosts {
+			if in(h) {
+				n++
+			}
+		}
+		return n
+	}
+	section := func(r listRow, in func(h store.Host) bool, always bool) {
+		n := take(in)
+		if n == 0 && !always {
+			return
+		}
+		r.count, r.total = n, total(in)
+		m.rows = append(m.rows, r)
+		for end := fi + n; fi < end; fi++ {
+			m.hostRows(fi)
+		}
+	}
+
+	if pinned > 0 {
+		section(listRow{heading: "PINNED"}, func(h store.Host) bool { return h.Pinned }, false)
+	}
+	for _, f := range m.folders {
+		in := func(h store.Host) bool { return !h.Pinned && h.Group == f }
+		section(listRow{heading: f, folder: f}, in, !filtering)
+	}
+	listed := make(map[string]bool, len(m.folders))
+	for _, f := range m.folders {
+		listed[f] = true
+	}
+	// A group missing from the folder list (a store that has not normalised yet) still shows.
+	section(listRow{heading: "HOSTS"}, func(h store.Host) bool { return !h.Pinned && !listed[h.Group] }, false)
+}
+
+// hasFolderRow reports whether folder's heading is drawn.
+func (m *model) hasFolderRow(folder string) bool {
+	for _, r := range m.rows {
+		if r.folder != "" && r.folder == folder {
+			return true
+		}
+	}
+	return false
 }
 
 // hostRows appends the host at filtered index fi and, while it is opened out, its tabs and
@@ -257,6 +326,13 @@ func (m *model) cursorRow() int {
 	if m.recentAt > 0 {
 		return 0
 	}
+	if m.cursorFolder != "" {
+		for i, r := range m.rows {
+			if r.folder == m.cursorFolder {
+				return i
+			}
+		}
+	}
 	for i, r := range m.rows {
 		if r.heading == "" && r.fi == m.cursor && r.tab == m.cursorTab {
 			return i
@@ -265,9 +341,22 @@ func (m *model) cursorRow() int {
 	return 0
 }
 
-// selectRow stands the cursor on row r: a host or one of its tabs.
+// selectRow stands the cursor on row r: a host, one of its tabs, or a folder's heading.
+// On a heading m.cursor keeps the host it was on, so leaving the heading has one to go to.
 func (m *model) selectRow(r listRow) {
-	m.cursor, m.cursorTab, m.recentAt = r.fi, r.tab, 0
+	if r.folder != "" {
+		m.cursorFolder, m.cursorTab, m.recentAt = r.folder, target{}, 0
+		return
+	}
+	m.cursor, m.cursorTab, m.recentAt, m.cursorFolder = r.fi, r.tab, 0, ""
+}
+
+// selectedFolder is the folder whose heading the cursor stands on.
+func (m *model) selectedFolder() (string, bool) {
+	if m.recentAt > 0 || m.cursorFolder == "" {
+		return "", false
+	}
+	return m.cursorFolder, true
 }
 
 // selectPlace stands the cursor on t — the row of its tab when one is drawn, else its host.
@@ -276,7 +365,7 @@ func (m *model) selectPlace(t target) {
 		if m.hosts[idx].Alias != t.alias {
 			continue
 		}
-		m.cursor, m.cursorTab, m.recentAt = i, target{}, 0
+		m.cursor, m.cursorTab, m.recentAt, m.cursorFolder = i, target{}, 0, ""
 		if t.kind != targetHost && m.rowOf(i, t) {
 			m.cursorTab = t
 		}
@@ -294,7 +383,7 @@ func (m *model) stepCursor(delta int) {
 			m.recentAt = 1
 		case m.recentAt > len(m.recent):
 			m.recentAt = 0
-			m.cursor, m.cursorTab = 0, target{}
+			m.cursor, m.cursorTab, m.cursorFolder = 0, target{}, ""
 			if r, ok := m.firstRow(); ok {
 				m.selectRow(r)
 			}
@@ -325,7 +414,7 @@ func (m *model) nextRow(i, dir int) (int, bool) {
 	return i, false
 }
 
-// firstRow is the first row that is not a heading.
+// firstRow is the first row the cursor can stand on.
 func (m *model) firstRow() (listRow, bool) {
 	if i, ok := m.nextRow(-1, 1); ok {
 		return m.rows[i], true
@@ -374,6 +463,10 @@ func (m *model) selectedPlace() (target, bool) {
 func (m *model) selectedHost() (store.Host, bool) {
 	if t, ok := m.selectedRecent(); ok {
 		return m.hostByAlias(t.alias)
+	}
+	// On a folder's heading the keys act on the folder, never on a host out of sight.
+	if m.cursorFolder != "" {
+		return store.Host{}, false
 	}
 	if m.cursor < 0 || m.cursor >= len(m.filtered) {
 		return store.Host{}, false

@@ -26,7 +26,7 @@ var hostFormFields = [...]hostFormField{
 	{"Port", "22"},
 	{"Identity file", "none"},
 	{"Tags", "none"},
-	{"Group", "none"},
+	{"Folder", "none"},
 	{"Description", "none"},
 	{"Default dir", "home"},
 	{"Startup command", "none"},
@@ -42,7 +42,7 @@ const (
 	hfPort
 	hfIdentity
 	hfTags
-	hfGroup
+	hfGroup // the host's folder, store.Host.Group
 	hfDescription
 	hfDefaultDir
 	hfStartupCommand
@@ -125,6 +125,12 @@ func (m *model) handleHostFormKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 
 	case "ctrl+u":
 		m.hostForm.buf[m.hostForm.cursor] = ""
+
+	case "right":
+		// In the Folder field, → takes the folder the typed start suggests.
+		if m.hostForm.cursor == hfGroup {
+			m.hostForm.buf[hfGroup] += m.folderSuggestion(m.hostForm.buf[hfGroup])
+		}
 
 	default:
 		// All text goes to the focused field, so vim motions are never gated here.
@@ -319,6 +325,12 @@ func (m *model) renderHostFormValue(i int, f hostFormField, selected bool, w int
 
 	if selected {
 		text := truncate(m.hostForm.buf[i], vw-3) + accentText.Render("▏")
+		if i == hfGroup {
+			// The rest of an existing folder's name, faint after the cursor; → takes it.
+			if rest := m.folderSuggestion(m.hostForm.buf[i]); rest != "" {
+				text += faint.Render(truncate(stripControl(rest), max(vw-3-lipgloss.Width(m.hostForm.buf[i])-1, 0)))
+			}
+		}
 		return indent + inputStyle.Width(vw).Render(text)
 	}
 
@@ -327,4 +339,18 @@ func (m *model) renderHostFormValue(i int, f hostFormField, selected bool, w int
 		value, style = f.placeholder, settingsPlaceholder
 	}
 	return indent + style.Render(truncate(value, vw-2))
+}
+
+// folderSuggestion is the rest of the first folder whose name starts with typed (ignoring
+// case), or "" when none does or typed is blank.
+func (m *model) folderSuggestion(typed string) string {
+	if typed == "" {
+		return ""
+	}
+	for _, f := range m.folders {
+		if len(f) > len(typed) && strings.EqualFold(f[:len(typed)], typed) {
+			return f[len(typed):]
+		}
+	}
+	return ""
 }

@@ -1,0 +1,1 @@
+Folders in the sidebar: each folder is a section, in an order you set, with m to move a host into one, shift+n for a new one, and e, x and shift+k/j on a folder heading to rename, delete and reorder it. A new Host order setting keeps the hosts in a folder where you put them (manual) or most-used first (frecency, the default).

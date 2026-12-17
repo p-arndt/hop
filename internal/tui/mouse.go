@@ -209,6 +209,13 @@ func (m *model) clickList(msg mouseEvt) (tea.Model, tea.Cmd) {
 		m.backToList()
 		return m, nil
 	}
+	if r.folder != "" {
+		// A folder's heading only takes the cursor: there is nothing to open.
+		m.chords.click = time.Time{}
+		m.backToList()
+		m.selectRow(r)
+		return m, nil
+	}
 	if r.tab.alias != "" {
 		m.chords.click = time.Time{}
 		return m, m.jumpTo(r.tab)
@@ -254,7 +261,7 @@ func (m *model) listRowAt(y int) (listRow, bool) {
 	if i < 0 || i >= len(m.rows) {
 		return listRow{}, false
 	}
-	if m.rows[i].heading != "" {
+	if m.rows[i].heading != "" && m.rows[i].folder == "" {
 		return listRow{}, false
 	}
 	return m.rows[i], true

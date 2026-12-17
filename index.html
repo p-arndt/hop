@@ -698,7 +698,11 @@
       write into <code>~/.ssh/hop.config</code> by hand shows up in hop. hop rewrites that file when you
       add, edit or remove a host, so comments inside it are not preserved — hosts you want hop
       to leave alone belong in <code>~/.ssh/config</code> itself.</p>
-      <p>Anything OpenSSH has no keyword for — tags, groups, pin order, how often you connect — is
+      <p>A folder&rsquo;s jump host is the one exception that lands in <code>hop.config</code> too: hop writes it as a
+      <code>Host</code> block per folder after the hosts, naming the hosts that take it, so <code>ssh</code> routes them
+      the same way hop does. A host&rsquo;s own <code>ProxyJump</code> still wins, and <code>ProxyJump none</code> opts a host
+      out.</p>
+      <p>Anything OpenSSH has no keyword for — tags, folders, pin order, how often you connect — is
       hop&rsquo;s own preference about a host, so it sits under the <code>hosts</code> key of <code>config.json</code>
       alongside the rest of your settings, out of <code>~/.ssh</code> entirely. Losing that key costs your
       pins and ordering, never a host.</p>
@@ -752,7 +756,7 @@
       <tbody>
       <tr>
       <td><kbd>↓</kbd> <kbd>↑</kbd></td>
-      <td>move — over the hosts and the tabs of an opened-out host alike</td>
+      <td>move — over the hosts, the tabs of an opened-out host, and the folder headings alike</td>
       </tr>
       <tr>
       <td><kbd>pgdn</kbd> <kbd>pgup</kbd></td>
@@ -823,6 +827,10 @@
       <td>add / edit / delete a host (delete asks first)</td>
       </tr>
       <tr>
+      <td><kbd>e</kbd> <kbd>x</kbd> on a folder</td>
+      <td>rename the folder / delete it — it asks first, and its hosts move out of it, none is deleted</td>
+      </tr>
+      <tr>
       <td><kbd>x</kbd> on a tab row</td>
       <td>close that tab: the files tab and a shell go at once, an editor asks first since unsaved changes would be lost</td>
       </tr>
@@ -832,7 +840,15 @@
       </tr>
       <tr>
       <td><kbd>shift+k</kbd> <kbd>shift+j</kbd></td>
-      <td>move a pinned host up / down inside that section</td>
+      <td>move a pinned host up / down inside that section; on a folder heading, the folder among the folders; on another host, the host inside its folder, with <strong>Host order</strong> set to <code>manual</code></td>
+      </tr>
+      <tr>
+      <td><kbd>m</kbd></td>
+      <td>move the host to another folder, out of its folder, or into a new one</td>
+      </tr>
+      <tr>
+      <td><kbd>shift+n</kbd></td>
+      <td>add an empty folder</td>
       </tr>
       <tr>
       <td><kbd>i</kbd></td>
@@ -864,6 +880,15 @@
       </tr>
       </tbody>
       </table></div>
+      <p><strong>Folders.</strong> Below <strong>PINNED</strong> each folder is a section of its own, in the order you set,
+      empty ones included, and the hosts in no folder come last under <strong>HOSTS</strong>. A pinned host
+      shows under <strong>PINNED</strong> only. A filter keeps the sections and hides the folders it leaves
+      empty. The folder is the host form&rsquo;s <strong>Folder</strong> field too, where <kbd>→</kbd> takes the existing
+      folder the typed start suggests. hui shows the same folders in the same order: both read
+      them from the store.</p>
+      <p>Inside a folder the hosts are ordered by the <strong>Host order</strong> <a href="#settings">setting</a>: <code>frecency</code>
+      puts the most used first and moves them as you connect, <code>manual</code> keeps them where you put
+      them.</p>
       <p><kbd>esc</kbd> never quits: a second one straight after the first is the same <kbd>esc</kbd>, and with no
       host in front there is nowhere to go back to, so it does nothing.</p>
       <p>With <a href="#vim">vim keys</a> on, <kbd>j</kbd>/<kbd>k</kbd> move, <kbd>l</kbd> opens a host out as <kbd>→</kbd> does, and <kbd>h</kbd>
@@ -1807,6 +1832,11 @@
       <td><code>hybrid</code></td>
       </tr>
       <tr>
+      <td>Host order</td>
+      <td>how the hosts inside a folder are ordered — <code>frecency</code> (most used first) or <code>manual</code> (where <kbd>shift+k</kbd>/<kbd>shift+j</kbd> put them)</td>
+      <td><code>frecency</code></td>
+      </tr>
+      <tr>
       <td>Editor</td>
       <td>the command <kbd>enter</kbd> runs on the remote host, e.g. <code>nvim</code>, <code>vim -R</code></td>
       <td>auto: remote <code>$EDITOR</code>, else probe for nvim/vim/vi/nano</td>
@@ -2447,7 +2477,8 @@
 {"s":"Where things live","h":"","a":"#files","t":"macOS · ~/Library/Application Support/hop/"},
 {"s":"Where things live","h":"","a":"#files","t":"Linux · ~/.config/hop/"},
 {"s":"Where things live","h":"","a":"#files","t":"hop keeps its hosts in an OpenSSH config file of its own and adds a single Include hop.config line to the top of your ~/.ssh/config. Every host you save in hop is therefore a host ssh, scp and rsync can reach by the same alias, and a host you write into ~/.ssh/hop.config by hand shows up in hop. hop rewrites that file when you add, edit or remove a host, so comments inside it are not preserved — hosts you want hop to leave alone belong in ~/.ssh/config itself."},
-{"s":"Where things live","h":"","a":"#files","t":"Anything OpenSSH has no keyword for — tags, groups, pin order, how often you connect — is hop’s own preference about a host, so it sits under the hosts key of config.json alongside the rest of your settings, out of ~/.ssh entirely. Losing that key costs your pins and ordering, never a host."},
+{"s":"Where things live","h":"","a":"#files","t":"A folder’s jump host is the one exception that lands in hop.config too: hop writes it as a Host block per folder after the hosts, naming the hosts that take it, so ssh routes them the same way hop does. A host’s own ProxyJump still wins, and ProxyJump none opts a host out."},
+{"s":"Where things live","h":"","a":"#files","t":"Anything OpenSSH has no keyword for — tags, folders, pin order, how often you connect — is hop’s own preference about a host, so it sits under the hosts key of config.json alongside the rest of your settings, out of ~/.ssh entirely. Losing that key costs your pins and ordering, never a host."},
 {"s":"Where things live","h":"","a":"#files","t":"A missing or malformed config file starts hop on defaults rather than refusing to start."},
 {"s":"Where things live","h":"","a":"#files","t":"Upgrading from a version that kept its hosts in SQLite? The first start converts \u003cconfig dir\u003e/hop/hop.db into the files above and leaves the database behind as hop.db.bak. Nothing deletes it."},
 {"s":"The three modes","h":"","a":"#modes","t":"The three modes"},
@@ -2462,7 +2493,7 @@
 {"s":"Navigation — the sidebar","h":"","a":"#hostlist","t":"Navigation — the sidebar"},
 {"s":"Navigation — the sidebar","h":"","a":"#hostlist","t":"Sidebar keys"},
 {"s":"Navigation — the sidebar","h":"","a":"#hostlist","t":"Key · Action"},
-{"s":"Navigation — the sidebar","h":"","a":"#hostlist","t":"↓ ↑ · move — over the hosts and the tabs of an opened-out host alike"},
+{"s":"Navigation — the sidebar","h":"","a":"#hostlist","t":"↓ ↑ · move — over the hosts, the tabs of an opened-out host, and the folder headings alike"},
 {"s":"Navigation — the sidebar","h":"","a":"#hostlist","t":"pgdn pgup · a full page down / up"},
 {"s":"Navigation — the sidebar","h":"","a":"#hostlist","t":"enter → · go there: on a tab, that tab; on a host, back to where you were on it — the same tab, file or panel — connecting first if it is not"},
 {"s":"Navigation — the sidebar","h":"","a":"#hostlist","t":"→ · open the host out into its tabs; on an open host, step into them"},
@@ -2480,9 +2511,12 @@
 {"s":"Navigation — the sidebar","h":"","a":"#hostlist","t":"d · disconnect the session"},
 {"s":"Navigation — the sidebar","h":"","a":"#hostlist","t":"r · reconnect a session whose connection dropped, reopening what it held"},
 {"s":"Navigation — the sidebar","h":"","a":"#hostlist","t":"a e x · add / edit / delete a host (delete asks first)"},
+{"s":"Navigation — the sidebar","h":"","a":"#hostlist","t":"e x on a folder · rename the folder / delete it — it asks first, and its hosts move out of it, none is deleted"},
 {"s":"Navigation — the sidebar","h":"","a":"#hostlist","t":"x on a tab row · close that tab: the files tab and a shell go at once, an editor asks first since unsaved changes would be lost"},
 {"s":"Navigation — the sidebar","h":"","a":"#hostlist","t":"p · pin the host to the PINNED section at the top, or unpin it"},
-{"s":"Navigation — the sidebar","h":"","a":"#hostlist","t":"shift+k shift+j · move a pinned host up / down inside that section"},
+{"s":"Navigation — the sidebar","h":"","a":"#hostlist","t":"shift+k shift+j · move a pinned host up / down inside that section; on a folder heading, the folder among the folders; on another host, the host inside its folder, with Host order set to manual"},
+{"s":"Navigation — the sidebar","h":"","a":"#hostlist","t":"m · move the host to another folder, out of its folder, or into a new one"},
+{"s":"Navigation — the sidebar","h":"","a":"#hostlist","t":"shift+n · add an empty folder"},
 {"s":"Navigation — the sidebar","h":"","a":"#hostlist","t":"i · import hosts from an OpenSSH config (~/.ssh/config by default)"},
 {"s":"Navigation — the sidebar","h":"","a":"#hostlist","t":"/ · filter hosts (enter applies, esc clears)"},
 {"s":"Navigation — the sidebar","h":"","a":"#hostlist","t":"space · the action menu for this host — everything above, with its key beside it"},
@@ -2490,6 +2524,8 @@
 {"s":"Navigation — the sidebar","h":"","a":"#hostlist","t":", ? · settings / the keys card"},
 {"s":"Navigation — the sidebar","h":"","a":"#hostlist","t":"ctrl+g · hand the mouse to your terminal (and take it back)"},
 {"s":"Navigation — the sidebar","h":"","a":"#hostlist","t":"q ctrl+c · quit"},
+{"s":"Navigation — the sidebar","h":"","a":"#hostlist","t":"Folders. Below PINNED each folder is a section of its own, in the order you set, empty ones included, and the hosts in no folder come last under HOSTS. A pinned host shows under PINNED only. A filter keeps the sections and hides the folders it leaves empty. The folder is the host form’s Folder field too, where → takes the existing folder the typed start suggests. hui shows the same folders in the same order: both read them from the store."},
+{"s":"Navigation — the sidebar","h":"","a":"#hostlist","t":"Inside a folder the hosts are ordered by the Host order setting: frecency puts the most used first and moves them as you connect, manual keeps them where you put them."},
 {"s":"Navigation — the sidebar","h":"","a":"#hostlist","t":"esc never quits: a second one straight after the first is the same esc, and with no host in front there is nowhere to go back to, so it does nothing."},
 {"s":"Navigation — the sidebar","h":"","a":"#hostlist","t":"With vim keys on, j/k move, l opens a host out as → does, and h folds it up as ← does."},
 {"s":"Navigation — the sidebar","h":"","a":"#hostlist","t":"Why the jump keys belong to the browser, not the list"},
@@ -2726,6 +2762,7 @@
 {"s":"Settings — the popover","h":"","a":"#settings","t":"The accent is a swatch strip that recolours hop as you walk it."},
 {"s":"Settings — the popover","h":"","a":"#settings","t":"Setting · What it is · Blank means"},
 {"s":"Settings — the popover","h":"","a":"#settings","t":"Guidance · how much of the keyboard hop keeps on screen — keys, hybrid or guided, walked with ←/→ (see Actions) · hybrid"},
+{"s":"Settings — the popover","h":"","a":"#settings","t":"Host order · how the hosts inside a folder are ordered — frecency (most used first) or manual (where shift+k/shift+j put them) · frecency"},
 {"s":"Settings — the popover","h":"","a":"#settings","t":"Editor · the command enter runs on the remote host, e.g. nvim, vim -R · auto: remote $EDITOR, else probe for nvim/vim/vi/nano"},
 {"s":"Settings — the popover","h":"","a":"#settings","t":"Download dir · where d puts a file · ~/Downloads"},
 {"s":"Settings — the popover","h":"","a":"#settings","t":"Accent colour · picked from the swatch strip with ←/→, or typed · 212, hop’s pink"},
