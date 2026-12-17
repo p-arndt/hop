@@ -343,7 +343,7 @@ func (m *model) applySettings() tea.Cmd {
 	m.applyClipboard()
 	m.applyMouse()
 	// Descriptions adds or drops rows and Host order reorders them; the cursor stays on its host.
-	m.applyFilter()
+	m.rearrange()
 	return m.applyCursorBlink()
 }
 

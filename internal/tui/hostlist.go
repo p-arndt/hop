@@ -36,6 +36,11 @@ func (m *model) reloadHostsSelecting(alias string) {
 	m.hosts = hosts
 	m.folders = m.st.Folders()
 	m.applyFilter()
+	m.selectAlias(alias)
+}
+
+// selectAlias stands the cursor on alias's row; "" or a host not shown leaves it be.
+func (m *model) selectAlias(alias string) {
 	if alias == "" {
 		return
 	}
@@ -45,6 +50,17 @@ func (m *model) reloadHostsSelecting(alias string) {
 			return
 		}
 	}
+}
+
+// rearrange re-sorts the list in place, for a setting that changes its order, keeping the
+// cursor on the host it was on rather than on whatever took its index.
+func (m *model) rearrange() {
+	alias := ""
+	if h, ok := m.selectedHost(); ok && m.cursorTab.alias == "" {
+		alias = h.Alias
+	}
+	m.applyFilter()
+	m.selectAlias(alias)
 }
 
 // reloadHostsAtFolder re-reads the list and stands the cursor on folder's heading, for a

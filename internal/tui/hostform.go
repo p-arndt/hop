@@ -127,9 +127,12 @@ func (m *model) handleHostFormKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 		m.hostForm.buf[m.hostForm.cursor] = ""
 
 	case "right":
-		// In the Folder field, → takes the folder the typed start suggests.
+		// In the Folder field, → takes the folder the typed start suggests, spelled as the
+		// folder is: the store tells folders apart by case, so "Pr" must become "prod".
 		if m.hostForm.cursor == hfGroup {
-			m.hostForm.buf[hfGroup] += m.folderSuggestion(m.hostForm.buf[hfGroup])
+			if f := m.folderSuggestion(m.hostForm.buf[hfGroup]); f != "" {
+				m.hostForm.buf[hfGroup] = f
+			}
 		}
 
 	default:
@@ -327,7 +330,8 @@ func (m *model) renderHostFormValue(i int, f hostFormField, selected bool, w int
 		text := truncate(m.hostForm.buf[i], vw-3) + accentText.Render("▏")
 		if i == hfGroup {
 			// The rest of an existing folder's name, faint after the cursor; → takes it.
-			if rest := m.folderSuggestion(m.hostForm.buf[i]); rest != "" {
+			if f := m.folderSuggestion(m.hostForm.buf[i]); f != "" {
+				rest := f[len(m.hostForm.buf[i]):]
 				text += faint.Render(truncate(stripControl(rest), max(vw-3-lipgloss.Width(m.hostForm.buf[i])-1, 0)))
 			}
 		}
@@ -341,7 +345,7 @@ func (m *model) renderHostFormValue(i int, f hostFormField, selected bool, w int
 	return indent + style.Render(truncate(value, vw-2))
 }
 
-// folderSuggestion is the rest of the first folder whose name starts with typed (ignoring
+// folderSuggestion is the first folder longer than typed whose name starts with it (ignoring
 // case), or "" when none does or typed is blank.
 func (m *model) folderSuggestion(typed string) string {
 	if typed == "" {
@@ -349,7 +353,7 @@ func (m *model) folderSuggestion(typed string) string {
 	}
 	for _, f := range m.folders {
 		if len(f) > len(typed) && strings.EqualFold(f[:len(typed)], typed) {
-			return f[len(typed):]
+			return f
 		}
 	}
 	return ""

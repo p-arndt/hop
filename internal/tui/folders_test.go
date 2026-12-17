@@ -4,6 +4,10 @@ import (
 	"strings"
 	"testing"
 
+	tea "charm.land/bubbletea/v2"
+	"github.com/charmbracelet/x/ansi"
+
+	"github.com/p-arndt/hop/internal/keys"
 	"github.com/p-arndt/hop/pkg/config"
 	"github.com/p-arndt/hop/pkg/store"
 )
@@ -255,8 +259,9 @@ func TestHostFormSuggestsFolder(t *testing.T) {
 		t.Fatal("no suggestion drawn after the typed start")
 	}
 	m.handleKey(key(t, "right"))
-	if m.hostForm.buf[hfGroup] != "Prod" {
-		t.Fatalf("Folder = %q after →, want Prod", m.hostForm.buf[hfGroup])
+	// The folder as it is spelled: "Prod" would be a second folder.
+	if m.hostForm.buf[hfGroup] != "prod" {
+		t.Fatalf("Folder = %q after →, want prod", m.hostForm.buf[hfGroup])
 	}
 	if hostFormFields[hfGroup].label != "Folder" {
 		t.Fatalf("the field is called %q", hostFormFields[hfGroup].label)
@@ -278,4 +283,70 @@ func TestMenuOnFolderHeading(t *testing.T) {
 	if got := joined(labels); !strings.Contains(got, "rename the folder") || !strings.Contains(got, "delete the folder") {
 		t.Fatalf("menu = %v", labels)
 	}
+}
+
+// A full frame with the cursor on a heading: the content area talks about the folder, not
+// "no hosts yet", and the footer names the folder keys.
+func TestFrameOnFolderHeading(t *testing.T) {
+	m := folderModel(t)
+	m.layout = layout{width: 120, height: 34, ready: true}
+	m.mode = modeList
+	m.recomputeLayout()
+	m.cursorFolder = "prod"
+	frame := ansi.Strip(m.View().Content)
+	for _, want := range []string{"a folder of 2 hosts", "rename the folder", "delete folder"} {
+		if !strings.Contains(frame, want) {
+			t.Errorf("frame lacks %q:\n%s", want, frame)
+		}
+	}
+	if strings.Contains(frame, "No hosts yet") {
+		t.Errorf("frame says there are no hosts:\n%s", frame)
+	}
+}
+
+// A click on a heading takes the cursor there and opens nothing; a right-click opens its menu.
+func TestClickFolderHeading(t *testing.T) {
+	m := folderModel(t)
+	m.layout = layout{width: 100, height: 30, ready: true}
+	m.mode = modeList
+	m.recomputeLayout()
+	y := m.listFirstRow() + 3 // #prod, a, b, #lab
+	m.handleMouse(click(4, y))
+	if f, ok := m.selectedFolder(); !ok || f != "lab" {
+		t.Fatalf("click on the lab heading: folder %q %v", f, ok)
+	}
+	m.handleMouse(mouseEvt{Mouse: tea.Mouse{X: 4, Y: m.listFirstRow(), Button: tea.MouseRight}, action: actPress})
+	if f, _ := m.selectedFolder(); f != "prod" || !m.menu.open || m.menu.alias != "prod" {
+		t.Fatalf("right-click on prod: folder %q, menu %v %q", f, m.menu.open, m.menu.alias)
+	}
+}
+
+// Switching Host order in the settings keeps the cursor on its host.
+func TestHostOrderSettingKeepsCursor(t *testing.T) {
+	m := folderModel(t)
+	m.cursor = 1 // b
+	if err := m.st.SetHostOrder("prod", []string{"b", "a"}); err != nil {
+		t.Fatal(err)
+	}
+	m.reloadHosts()
+	m.cursor = 1 // b in frecency order (a, b)
+	m.cfg.HostOrder = config.HostOrderManual
+	m.applySettings()
+	wantRows(t, m, "#prod", "b", "a", "#lab", "#HOSTS", "c")
+	if h, _ := m.selectedHost(); h.Alias != "b" {
+		t.Fatalf("cursor on %q after the switch, want b", h.Alias)
+	}
+}
+
+// The menu on a host offers a new folder too.
+func TestHostMenuOffersNewFolder(t *testing.T) {
+	m := folderModel(t)
+	m.cursor = 0
+	m.openHostMenu()
+	for _, a := range m.menu.items {
+		if a.id == keys.FolderAdd {
+			return
+		}
+	}
+	t.Fatalf("no new folder in the host menu: %v", m.menu.items)
 }

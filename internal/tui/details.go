@@ -17,6 +17,9 @@ const detailsMaxW = 74
 
 // renderDetails is the host under the cursor, shown in the content area with no host in front.
 func (m *model) renderDetails(w int) string {
+	if folder, ok := m.selectedFolder(); ok {
+		return m.renderFolderDetails(folder, w)
+	}
 	h, ok := m.selectedHost()
 	if !ok {
 		return m.renderNoHost(w)
@@ -291,4 +294,34 @@ func indent(s, pad string) string {
 		lines[i] = pad + ln
 	}
 	return strings.Join(lines, "\n") + "\n"
+}
+
+// renderFolderDetails is the content area with the cursor on a folder's heading: what it
+// holds and what the keys do to it here.
+func (m *model) renderFolderDetails(folder string, w int) string {
+	n := 0
+	for _, h := range m.hosts {
+		if h.Group == folder {
+			n++
+		}
+	}
+	inner := clamp(w-4, 20, detailsMaxW)
+	var b strings.Builder
+	b.WriteString("\n  ")
+	b.WriteString(aliasStyle.Render(truncate(stripControl(folder), inner)))
+	b.WriteString("\n  ")
+	b.WriteString(faint.Render(strings.Repeat("─", inner)))
+	b.WriteString("\n\n  ")
+	what := "an empty folder: m on a host moves it here"
+	if n > 0 {
+		what = fmt.Sprintf("a folder of %d %s", n, plural(n, "host", "hosts"))
+	}
+	b.WriteString(dimStyle.Render(truncate(what, inner)))
+	b.WriteString("\n\n")
+	for _, a := range m.availableHostActions() {
+		b.WriteString("  ")
+		b.WriteString(truncate(keyHint(a.keycap(), a.label), inner))
+		b.WriteString("\n")
+	}
+	return b.String()
 }

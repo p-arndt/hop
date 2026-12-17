@@ -237,6 +237,7 @@ func Run(st *store.Store) error {
 	m := &model{
 		st:            st,
 		hosts:         hosts,
+		folders:       st.Folders(),
 		sessions:      make(map[string]*session),
 		connecting:    make(map[string]bool),
 		pending:       make(map[string]reconnectPlan),

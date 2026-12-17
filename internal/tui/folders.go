@@ -251,7 +251,7 @@ func (m *model) moveSelected(delta int) {
 	}
 	switch {
 	case !m.manualOrder():
-		m.setStatus(statusWarn, "%s is not pinned — p pins it, or set Host order to manual to arrange folders", h.Alias)
+		m.setStatus(statusWarn, "%s is not pinned — p pins it, or set Host order to manual to arrange hosts by hand", h.Alias)
 		return
 	case m.filter != "":
 		m.setStatus(statusWarn, "clear the filter to move a host")
