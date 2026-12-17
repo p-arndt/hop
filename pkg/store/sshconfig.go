@@ -22,11 +22,25 @@ const managedHeader = `# This file is managed by hop (https://github.com/p-arndt
 # back. Hosts you want hop to leave alone belong in ~/.ssh/config instead.
 #
 # Tags, groups, pins and connection counts are hop's own and live in hop's config
-# directory, not here.
+# directory, not here. A folder's jump host is written as one Host block per folder,
+# after the hosts, naming the hosts that take it; hop rebuilds those blocks itself.
 `
 
-// writeHosts renders hosts as an OpenSSH config file and replaces path atomically.
-func writeHosts(path string, hosts []Host) error {
+// folderMarker opens a folder's Host block, as a comment line inside it, so reading the file
+// back tells the folder's ProxyJump from a host's own. A Host-line comment would not do: older
+// OpenSSH reads it as more patterns.
+const folderMarker = "hop: folder jump host"
+
+// folderBlock is a folder's jump host and the hosts that take it.
+type folderBlock struct {
+	Name      string
+	ProxyJump string
+	Aliases   []string
+}
+
+// writeHosts renders hosts as an OpenSSH config file and replaces path atomically. The folder
+// blocks go last: ssh takes the first value it finds, so a host's own ProxyJump still wins.
+func writeHosts(path string, hosts []Host, folders ...folderBlock) error {
 	var b strings.Builder
 	b.WriteString(managedHeader)
 	for _, h := range hosts {
@@ -65,6 +79,13 @@ func writeHosts(path string, hosts []Host) error {
 				joinHostPort(f.BindHost, f.BindPort), joinHostPort(f.TargetHost, f.TargetPort)))
 		}
 	}
+	for _, f := range folders {
+		b.WriteString("\nHost ")
+		b.WriteString(strings.Join(f.Aliases, " "))
+		b.WriteString("\n")
+		fmt.Fprintf(&b, "    # %s: %s\n", folderMarker, oneLine(f.Name))
+		writeDirective(&b, "ProxyJump", f.ProxyJump)
+	}
 	return writeFileAtomic(path, []byte(b.String()), 0o600)
 }
 
@@ -76,6 +97,33 @@ func writeDirective(b *strings.Builder, key, value string) {
 		return
 	}
 	fmt.Fprintf(b, "    %s %s\n", key, value)
+}
+
+// oneLine keeps a folder name on its comment line.
+func oneLine(s string) string {
+	return strings.Join(strings.Fields(s), " ")
+}
+
+// dropFolderBlocks removes hop's folder blocks from cfg, so every value read from it is a
+// host's own; the folder's jump host lives in the metadata.
+func dropFolderBlocks(cfg *ssh_config.Config) {
+	kept := cfg.Hosts[:0]
+	for _, block := range cfg.Hosts {
+		if !isFolderBlock(block) {
+			kept = append(kept, block)
+		}
+	}
+	cfg.Hosts = kept
+}
+
+func isFolderBlock(block *ssh_config.Host) bool {
+	for _, node := range block.Nodes {
+		if e, ok := node.(*ssh_config.Empty); ok &&
+			strings.HasPrefix(strings.TrimSpace(strings.TrimPrefix(strings.TrimSpace(e.Comment), "#")), folderMarker) {
+			return true
+		}
+	}
+	return false
 }
 
 // joinHostPort spells an endpoint the way OpenSSH does, bracketing IPv6 literals.
@@ -106,6 +154,7 @@ func decodeHosts(r io.Reader) ([]Host, error) {
 	if err != nil {
 		return nil, err
 	}
+	dropFolderBlocks(cfg)
 	var hosts []Host
 	seen := map[string]bool{}
 	for _, block := range cfg.Hosts {

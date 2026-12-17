@@ -58,8 +58,11 @@ func (m *model) renderDetails(w int) string {
 		{"identity", stripControl(h.IdentityFile)},
 	}
 	// Only a non-default route earns a row.
-	if h.ProxyJump != "" {
-		left = append(left, [2]string{"via", stripControl(h.ProxyJump)})
+	if jump := h.EffectiveProxyJump(); jump != "" {
+		if h.ProxyJump == "" {
+			jump += " (folder " + h.Group + ")"
+		}
+		left = append(left, [2]string{"via", stripControl(jump)})
 	} else if h.ProxyCommand != "" {
 		left = append(left, [2]string{"via", stripControl(h.ProxyCommand)})
 	}

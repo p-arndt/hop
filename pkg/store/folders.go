@@ -48,6 +48,10 @@ func (s *Store) RenameFolder(oldName, newName string) error {
 		return err
 	}
 	s.meta.Folders[at] = newName
+	if jump, ok := s.meta.FolderJumps[oldName]; ok {
+		delete(s.meta.FolderJumps, oldName)
+		s.meta.FolderJumps[newName] = jump
+	}
 	for i := range s.hosts {
 		if s.hosts[i].Group == oldName {
 			s.hosts[i].Group = newName
@@ -67,6 +71,7 @@ func (s *Store) DeleteFolder(name string) error {
 		return fmt.Errorf("delete folder: no such folder %q", name)
 	}
 	s.meta.Folders = append(s.meta.Folders[:at], s.meta.Folders[at+1:]...)
+	delete(s.meta.FolderJumps, name)
 	members := s.groupOrder(name)
 	base := len(s.groupOrder(""))
 	for i, alias := range members {
@@ -206,10 +211,130 @@ func (s *Store) normalizeFolders() {
 	}
 	sort.Strings(missing)
 	s.meta.Folders = append(folders, missing...)
+	for name := range s.meta.FolderJumps {
+		if s.folderIndex(name) < 0 || strings.TrimSpace(s.meta.FolderJumps[name]) == "" {
+			delete(s.meta.FolderJumps, name)
+		}
+	}
 
 	for g := range groups {
 		for i, alias := range s.groupOrder(g) {
 			s.find(alias).Order = i + 1
 		}
 	}
+}
+
+// FolderProxyJump returns the folder's jump host, blank when it has none.
+func (s *Store) FolderProxyJump(name string) string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.meta.FolderJumps[name]
+}
+
+// SetFolderProxyJump sets the jump host the folder's hosts go through when they set neither a
+// ProxyJump nor a ProxyCommand of their own; blank clears it. The value is a ProxyJump:
+// a host alias or [user@]host[:port]. The jump host itself never inherits it, so it can't loop.
+// hop.config carries it as one Host block per folder after the hosts, so plain ssh agrees.
+func (s *Store) SetFolderProxyJump(name, jump string) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	if s.folderIndex(name) < 0 {
+		return fmt.Errorf("folder jump host: no such folder %q", name)
+	}
+	jump = strings.TrimSpace(jump)
+	if strings.ContainsAny(jump, " \t\r\n") {
+		return fmt.Errorf("folder jump host can't contain spaces")
+	}
+	if strings.EqualFold(jump, "none") {
+		jump = ""
+	}
+	if jump == "" {
+		delete(s.meta.FolderJumps, name)
+	} else {
+		if s.meta.FolderJumps == nil {
+			s.meta.FolderJumps = map[string]string{}
+		}
+		s.meta.FolderJumps[name] = jump
+	}
+	return s.persist()
+}
+
+// folderJumpFor is the jump host h's folder lends it: blank outside a folder, and blank for the
+// folder's own jump host. Callers hold s.mu.
+func (s *Store) folderJumpFor(h Host) string {
+	if h.Group == "" {
+		return ""
+	}
+	jump := s.meta.FolderJumps[h.Group]
+	if jump == "" {
+		return ""
+	}
+	name := jumpHostName(jump)
+	if strings.EqualFold(name, h.Alias) || strings.EqualFold(name, h.HostName) {
+		return ""
+	}
+	return jump
+}
+
+// folderBlocks lists, per folder in folder order, the members that take its jump host: those
+// that set no ProxyJump or ProxyCommand of their own. Callers hold s.mu.
+func (s *Store) folderBlocks() []folderBlock {
+	var out []folderBlock
+	for _, name := range s.meta.Folders {
+		jump := s.meta.FolderJumps[name]
+		if jump == "" {
+			continue
+		}
+		b := folderBlock{Name: name, ProxyJump: jump}
+		for _, alias := range s.groupOrder(name) {
+			h := s.find(alias)
+			if strings.TrimSpace(h.ProxyJump) == "" && strings.TrimSpace(h.ProxyCommand) == "" &&
+				s.folderJumpFor(*h) != "" {
+				b.Aliases = append(b.Aliases, alias)
+			}
+		}
+		if len(b.Aliases) > 0 {
+			out = append(out, b)
+		}
+	}
+	return out
+}
+
+// jumpHostName is the host part of a ProxyJump value: the first hop of a chain, without user
+// or port. It is what decides whether a host is its folder's own jump host.
+func jumpHostName(v string) string {
+	v = strings.TrimSpace(v)
+	if i := strings.IndexByte(v, ','); i >= 0 {
+		v = v[:i]
+	}
+	if i := strings.LastIndexByte(v, '@'); i >= 0 {
+		v = v[i+1:]
+	}
+	if strings.HasPrefix(v, "[") {
+		if end := strings.IndexByte(v, ']'); end >= 0 {
+			return v[1:end]
+		}
+		return v
+	}
+	if i := strings.LastIndexByte(v, ':'); i >= 0 && !strings.Contains(v[:i], ":") {
+		v = v[:i]
+	}
+	return v
+}
+
+// EffectiveProxyJump is the jump host a dial goes through, blank for none. The host's own
+// ProxyJump wins ("none" turns it off); a host with its own ProxyCommand keeps it, as plain ssh
+// does when the folder's ProxyJump comes later in the file; otherwise the folder's applies.
+func (h Host) EffectiveProxyJump() string {
+	own := strings.TrimSpace(h.ProxyJump)
+	switch {
+	case strings.EqualFold(own, "none"):
+		return ""
+	case own != "":
+		return own
+	case strings.TrimSpace(h.ProxyCommand) != "":
+		return ""
+	}
+	return strings.TrimSpace(h.FolderProxyJump)
 }

@@ -23,6 +23,8 @@ type meta struct {
 	Hosts   map[string]*hostMeta `json:"entries"`
 	// Folders is the folder order, empty folders included (see folders.go).
 	Folders []string `json:"folders,omitempty"`
+	// FolderJumps is each folder's jump host, keyed by folder name (see SetFolderProxyJump).
+	FolderJumps map[string]string `json:"folderJumps,omitempty"`
 }
 
 type hostMeta struct {

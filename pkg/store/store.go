@@ -40,8 +40,13 @@ type Host struct {
 	StartupCommand string
 	// ProxyCommand is OpenSSH's directive: a local program whose stdio carries the transport.
 	ProxyCommand string
-	// ProxyJump is a bastion alias or bare [user@]host[:port]; it wins over ProxyCommand.
+	// ProxyJump is a bastion alias or bare [user@]host[:port]; it wins over ProxyCommand. "none"
+	// turns off the folder's jump host (see FolderProxyJump).
 	ProxyJump string
+	// FolderProxyJump is the jump host the host's folder lends it, blank when the folder has none
+	// or the host is that jump host itself. The store fills it on read and never takes it from a
+	// caller; EffectiveProxyJump says whether it applies.
+	FolderProxyJump string
 	// PinOrder is 1-based and dense over the pinned hosts (see renumberPins), 0 when unpinned.
 	Pinned   bool
 	PinOrder int
@@ -214,7 +219,7 @@ func (s *Store) load() error {
 // host is harmless, the reverse is not.
 func (s *Store) persist() error {
 	s.normalizeFolders()
-	if err := writeHosts(s.hostsPath, s.hosts); err != nil {
+	if err := writeHosts(s.hostsPath, s.hosts, s.folderBlocks()...); err != nil {
 		return fmt.Errorf("write %s: %w", s.hostsPath, err)
 	}
 	for i := range s.hosts {
@@ -262,6 +267,13 @@ func (s *Store) findID(id int64) *Host {
 	return nil
 }
 
+// view is what the store hands out: a clone with FolderProxyJump filled. Callers hold s.mu.
+func (s *Store) view(h Host) Host {
+	out := clone(h)
+	out.FolderProxyJump = s.folderJumpFor(h)
+	return out
+}
+
 // clone deep-copies a host so callers cannot mutate the store's slices.
 func clone(h Host) Host {
 	out := h
@@ -277,7 +289,7 @@ func (s *Store) Hosts() ([]Host, error) {
 
 	out := make([]Host, 0, len(s.hosts))
 	for _, h := range s.hosts {
-		out = append(out, clone(h))
+		out = append(out, s.view(h))
 	}
 	sort.SliceStable(out, func(i, j int) bool { return lessHost(out[i], out[j]) })
 	return out, nil
@@ -310,7 +322,7 @@ func (s *Store) HostByAlias(alias string) (Host, bool, error) {
 	if h == nil {
 		return Host{}, false, nil
 	}
-	return clone(*h), true, nil
+	return s.view(*h), true, nil
 }
 
 // Upsert inserts or updates a host by Alias; an update leaves visits, pin state and
@@ -628,6 +640,7 @@ func (s *Store) ImportSSHConfig(path string) (int, error) {
 	if err != nil {
 		return 0, err
 	}
+	dropFolderBlocks(cfg)
 
 	s.mu.Lock()
 	defer s.mu.Unlock()
@@ -691,6 +704,7 @@ func (s *Store) insertLocked(h Host) (int64, error) {
 func normalizeHost(h Host) Host {
 	h.Alias = strings.TrimSpace(h.Alias)
 	h.Group = strings.TrimSpace(h.Group)
+	h.FolderProxyJump = "" // derived on read, never stored
 	if h.Port == 0 {
 		h.Port = 22
 	}

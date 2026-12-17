@@ -360,10 +360,11 @@ func connectTrust(h store.Host, trust *dialState, p Prompter, jump bool) (*Clien
 	return cl, nil
 }
 
-// dialWithProxy opens the transport by whichever route h describes; ProxyJump wins over ProxyCommand, as in ssh.
+// dialWithProxy opens the transport by whichever route h describes; a host's own ProxyJump wins over
+// ProxyCommand, as in ssh, and a folder's jump host only applies to a host with neither (EffectiveProxyJump).
 func dialWithProxy(h store.Host, addr, username string, port int, trust *dialState, cfg *ssh.ClientConfig, p Prompter) (*Client, error) {
 	switch {
-	case strings.TrimSpace(h.ProxyJump) != "":
+	case h.EffectiveProxyJump() != "":
 		return dialViaJump(h, addr, trust, cfg, p)
 	case strings.TrimSpace(h.ProxyCommand) != "":
 		conn, err := dialProxyCommand(h.ProxyCommand, h.HostName, port, username, h.Alias)
@@ -378,7 +379,7 @@ func dialWithProxy(h store.Host, addr, username string, port int, trust *dialSta
 
 // dialViaJump dials addr over the bastion's transport; the bastion's own host key is verified by its own dial.
 func dialViaJump(h store.Host, addr string, trust *dialState, cfg *ssh.ClientConfig, p Prompter) (*Client, error) {
-	j, err := parseJump(h.ProxyJump)
+	j, err := parseJump(h.EffectiveProxyJump())
 	if err != nil {
 		return nil, err
 	}

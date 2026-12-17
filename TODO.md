@@ -63,6 +63,7 @@ file tracks *what*, not *why*.
 - [x] **E2E 2FA against a real server:** four auth shapes in Docker, `HOP_DOCKER_E2E=1` / `just test-e2e`.
 - [x] **Reconnect:** keepalives detect a dead link; `r` restores the session's shape (not editor tabs).
 - [x] **ProxyCommand / ProxyJump** (#13): `sshx/proxy.go`, imported and editable; no shell, argv only.
+- [x] **Folder jump host:** `Store.SetFolderProxyJump` lends a folder's hosts a ProxyJump they don't set themselves (`ProxyJump none` opts out); `hop.config` carries it as one Host block per folder so plain ssh agrees, and dials use `Host.EffectiveProxyJump`. The TUI shows it under "via" but has no folder UI to set it.
 - [ ] Deferred: PuTTY session import.
 
 ## ⌨️ Terminal / UX polish
