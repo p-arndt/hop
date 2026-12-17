@@ -4,6 +4,13 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project
 follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 0.18.0 - 2026-12-17
+
+### Added
+
+- A host folder can have its own jump host: hosts in the folder that set no ProxyJump or ProxyCommand of their own go through it, a host opts out with ProxyJump none, and hop.config carries it so plain ssh routes the same way.
+- Folders in the sidebar: each folder is a section, in an order you set, with m to move a host into one, shift+n for a new one, and e, x and shift+k/j on a folder heading to rename, delete and reorder it. A new Host order setting keeps the hosts in a folder where you put them (manual) or most-used first (frecency, the default).
+
 ## 0.17.0 - 2026-12-15
 
 ### Added

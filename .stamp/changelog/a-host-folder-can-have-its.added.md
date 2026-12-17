@@ -1,1 +1,0 @@
-A host folder can have its own jump host: hosts in the folder that set no ProxyJump or ProxyCommand of their own go through it, a host opts out with ProxyJump none, and hop.config carries it so plain ssh routes the same way.
