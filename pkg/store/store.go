@@ -664,7 +664,11 @@ func (s *Store) ImportSSHConfig(path string) (int, error) {
 				existing.IdentityFile = imported.IdentityFile
 				existing.ExtraIdentityFiles = imported.ExtraIdentityFiles
 				existing.ProxyCommand = imported.ProxyCommand
-				existing.ProxyJump = imported.ProxyJump
+				// ~/.ssh/config includes hop.config, whose folder blocks the import sees through
+				// the Include: a host that only inherits its folder's jump host keeps inheriting it.
+				if existing.ProxyJump != "" || imported.ProxyJump != s.folderJumpFor(*existing) {
+					existing.ProxyJump = imported.ProxyJump
+				}
 				hostID = existing.ID
 			} else {
 				forwards := imported.Forwards

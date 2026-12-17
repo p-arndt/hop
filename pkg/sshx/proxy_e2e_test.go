@@ -517,3 +517,36 @@ func TestProxyJumpBastionRefusesForwarding(t *testing.T) {
 		t.Errorf("error = %v, want it to carry the bastion's reason", err)
 	}
 }
+
+// A folder's jump host is dialed like the host's own; "none" on the host goes direct instead.
+func TestFolderProxyJumpIsDialed(t *testing.T) {
+	home := fakeHome(t)
+	target := startEchoSSHServer(t)
+	targetHost, targetPort := splitAddr(t, target.addr)
+	trustHostKey(t, home, targetHost, targetPort, target.hostKey)
+
+	prev := jumpResolver
+	t.Cleanup(func() { jumpResolver = prev })
+	SetJumpResolver(func(name string) (store.Host, bool) {
+		if name != "bastion" {
+			return store.Host{}, false
+		}
+		return store.Host{Alias: "bastion", HostName: "bastion.invalid", Port: 22}, true
+	})
+
+	inherits := store.Host{Alias: "db01", HostName: targetHost, Port: targetPort, FolderProxyJump: "bastion"}
+	if cl, err := Connect(inherits, nopPrompter{}); err == nil {
+		cl.Close()
+		t.Fatal("Connect went direct; want it through the folder's unreachable bastion")
+	} else if !strings.Contains(err.Error(), "proxy jump via bastion") {
+		t.Fatalf("Connect error = %v; want a failure at the folder's bastion", err)
+	}
+
+	optedOut := inherits
+	optedOut.ProxyJump = "none"
+	cl, err := Connect(optedOut, nopPrompter{})
+	if err != nil {
+		t.Fatalf("Connect with ProxyJump none: %v", err)
+	}
+	cl.Close()
+}

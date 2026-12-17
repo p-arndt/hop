@@ -186,3 +186,20 @@ func TestFolderProxyJumpMatchesOpenSSH(t *testing.T) {
 		}
 	}
 }
+
+// ~/.ssh/config includes hop.config, so importing it again must not hand the folder's jump host
+// to a host as its own.
+func TestFolderProxyJumpSurvivesReimportThroughInclude(t *testing.T) {
+	s, path := folderJumpStore(t)
+	userConfig := filepath.Join(filepath.Dir(path), "config")
+	body := "Include " + filepath.ToSlash(path) + "\n\nHost db\n    HostName db.example\n"
+	if err := os.WriteFile(userConfig, []byte(body), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.ImportSSHConfig(userConfig); err != nil {
+		t.Fatalf("ImportSSHConfig: %v", err)
+	}
+	if got := hostOf(t, s, "db"); got.ProxyJump != "" || got.EffectiveProxyJump() != "bastion" {
+		t.Fatalf("db after re-import: own %q effective %q", got.ProxyJump, got.EffectiveProxyJump())
+	}
+}
