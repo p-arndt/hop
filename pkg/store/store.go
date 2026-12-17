@@ -212,6 +212,7 @@ func (s *Store) load() error {
 	s.hosts = hosts
 	s.renumberPins()
 	s.normalizeFolders()
+	s.healInherited()
 	return nil
 }
 
@@ -219,7 +220,12 @@ func (s *Store) load() error {
 // host is harmless, the reverse is not.
 func (s *Store) persist() error {
 	s.normalizeFolders()
-	if err := writeHosts(s.hostsPath, s.hosts, s.folderBlocks()...); err != nil {
+	blocks := s.folderBlocks()
+	s.meta.Inherit = s.meta.Inherit[:0]
+	for _, b := range blocks {
+		s.meta.Inherit = append(s.meta.Inherit, b.Aliases...)
+	}
+	if err := writeHosts(s.hostsPath, s.hosts, blocks...); err != nil {
 		return fmt.Errorf("write %s: %w", s.hostsPath, err)
 	}
 	for i := range s.hosts {
@@ -511,6 +517,18 @@ func (s *Store) Rename(oldAlias, newAlias string) error {
 		return fmt.Errorf("rename: no such host %q", oldAlias)
 	}
 	h.Alias = newAlias
+	// A folder whose jump host this was follows it, or the renamed host would inherit a jump
+	// through its own old name.
+	for folder, jump := range s.meta.FolderJumps {
+		if strings.EqualFold(jumpHostName(jump), oldAlias) {
+			s.meta.FolderJumps[folder] = replaceJumpHost(jump, newAlias)
+		}
+	}
+	for i, alias := range s.meta.Inherit {
+		if alias == oldAlias {
+			s.meta.Inherit[i] = newAlias
+		}
+	}
 	if hm, ok := s.meta.Hosts[oldAlias]; ok {
 		delete(s.meta.Hosts, oldAlias)
 		s.meta.Hosts[newAlias] = hm

@@ -203,3 +203,73 @@ func TestFolderProxyJumpSurvivesReimportThroughInclude(t *testing.T) {
 		t.Fatalf("db after re-import: own %q effective %q", got.ProxyJump, got.EffectiveProxyJump())
 	}
 }
+
+// A hop or hui built before folder jump hosts reads the folder block as db's own ProxyJump and
+// writes it back that way, without the block; it rewrites only the "hosts" key of config.json.
+// The next build must find db inheriting again, and keep the folder's jump host.
+func TestFolderProxyJumpHealsAfterAnOlderBuild(t *testing.T) {
+	_, path := folderJumpStore(t)
+	old := "Host bastion\n    HostName bastion.example\n\nHost db\n    HostName db.example\n    ProxyJump bastion\n\n" +
+		"Host own\n    HostName own.example\n    ProxyJump other\n\nHost direct\n    HostName direct.example\n    ProxyJump none\n\n" +
+		"Host cmd\n    HostName cmd.example\n    ProxyCommand nc %h %p\n\nHost loose\n    HostName loose.example\n"
+	if err := os.WriteFile(path, []byte(old), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	r := openAt(t, path)
+	if got := r.FolderProxyJump("prod"); got != "bastion" {
+		t.Fatalf("folder jump host after an older build: %q", got)
+	}
+	if got := hostOf(t, r, "db"); got.ProxyJump != "" || got.EffectiveProxyJump() != "bastion" {
+		t.Fatalf("db after an older build: own %q effective %q", got.ProxyJump, got.EffectiveProxyJump())
+	}
+	if got := hostOf(t, r, "own").ProxyJump; got != "other" {
+		t.Errorf("own: %q", got)
+	}
+}
+
+// A host that sets the folder's value itself, on purpose, keeps it as its own.
+func TestFolderProxyJumpKeepsADeliberateOwnValue(t *testing.T) {
+	s, path := folderJumpStore(t)
+	db := hostOf(t, s, "db")
+	db.ProxyJump = "bastion"
+	if _, err := s.Upsert(db); err != nil {
+		t.Fatal(err)
+	}
+	if got := hostOf(t, openAt(t, path), "db").ProxyJump; got != "bastion" {
+		t.Errorf("db own value after reopen: %q", got)
+	}
+}
+
+func TestFolderProxyJumpValidation(t *testing.T) {
+	s, _ := folderJumpStore(t)
+	for _, ok := range []string{"bastion", "admin@bastion", "bastion.example.com:2222", "ops-1@10.0.0.1:22", "[fe80::1]:22", "jump_host"} {
+		if err := s.SetFolderProxyJump("prod", ok); err != nil {
+			t.Errorf("%q: %v", ok, err)
+		}
+	}
+	for _, bad := range []string{"#bastion", `"bastion`, "-oProxyCommand=x", "a b", "outer,bastion", "user@", "host:port", "bastion;rm", "a@-b"} {
+		if err := s.SetFolderProxyJump("prod", bad); err == nil {
+			t.Errorf("%q: want error", bad)
+		}
+	}
+}
+
+func TestFolderProxyJumpFollowsJumpHostRename(t *testing.T) {
+	s, path := folderJumpStore(t)
+	if err := s.SetFolderProxyJump("prod", "admin@bastion:2222"); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.Rename("bastion", "bastion-eu"); err != nil {
+		t.Fatal(err)
+	}
+	r := openAt(t, path)
+	if got := r.FolderProxyJump("prod"); got != "admin@bastion-eu:2222" {
+		t.Fatalf("folder jump host after rename: %q", got)
+	}
+	if got := hostOf(t, r, "bastion-eu").EffectiveProxyJump(); got != "" {
+		t.Errorf("renamed bastion inherits %q", got)
+	}
+	if got := hostOf(t, r, "db").EffectiveProxyJump(); got != "admin@bastion-eu:2222" {
+		t.Errorf("db: %q", got)
+	}
+}

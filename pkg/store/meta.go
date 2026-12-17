@@ -17,6 +17,20 @@ const metaVersion = 1
 
 const metaKey = "hosts"
 
+// folderJumpsKey holds the folders' jump hosts beside metaKey, not inside it: a hop or hui built
+// before folder jump hosts rewrites metaKey from its own struct, but leaves other keys alone.
+const folderJumpsKey = "folderJumps"
+
+// folderJumpsDoc is what folderJumpsKey holds.
+type folderJumpsDoc struct {
+	// Jumps is each folder's jump host, keyed by folder name.
+	Jumps map[string]string `json:"jumps,omitempty"`
+	// Inherit lists the hosts the last write gave a folder's jump host. An older build reads
+	// hop.config's folder block as the host's own ProxyJump and writes it back that way; a host
+	// listed here whose own value equals its folder's is healed on load (see healInherited).
+	Inherit []string `json:"inherit,omitempty"`
+}
+
 type meta struct {
 	Version int                  `json:"version"`
 	NextID  int64                `json:"nextId"`
@@ -24,7 +38,9 @@ type meta struct {
 	// Folders is the folder order, empty folders included (see folders.go).
 	Folders []string `json:"folders,omitempty"`
 	// FolderJumps is each folder's jump host, keyed by folder name (see SetFolderProxyJump).
-	FolderJumps map[string]string `json:"folderJumps,omitempty"`
+	// It and Inherit live under folderJumpsKey, not metaKey.
+	FolderJumps map[string]string `json:"-"`
+	Inherit     []string          `json:"-"`
 }
 
 type hostMeta struct {
@@ -54,6 +70,11 @@ func loadMeta(path string) *meta {
 	if err := json.Unmarshal(data, &doc); err != nil {
 		return m
 	}
+	var jumps folderJumpsDoc
+	if raw, ok := doc[folderJumpsKey]; ok {
+		_ = json.Unmarshal(raw, &jumps) // advisory, like the rest
+	}
+	m.FolderJumps, m.Inherit = jumps.Jumps, jumps.Inherit
 	raw, ok := doc[metaKey]
 	if !ok {
 		return m
@@ -62,6 +83,7 @@ func loadMeta(path string) *meta {
 	if err := json.Unmarshal(raw, &parsed); err != nil {
 		return m
 	}
+	parsed.FolderJumps, parsed.Inherit = jumps.Jumps, jumps.Inherit
 	if parsed.Hosts == nil {
 		parsed.Hosts = map[string]*hostMeta{}
 	}
@@ -71,7 +93,7 @@ func loadMeta(path string) *meta {
 	return &parsed
 }
 
-// save rewrites only metaKey, preserving the settings keys another component owns.
+// save rewrites only metaKey and folderJumpsKey, preserving the settings keys another component owns.
 func (m *meta) save(path string) error {
 	m.Version = metaVersion
 
@@ -85,6 +107,15 @@ func (m *meta) save(path string) error {
 		return fmt.Errorf("encode host metadata: %w", err)
 	}
 	doc[metaKey] = encoded
+	if len(m.FolderJumps) == 0 {
+		delete(doc, folderJumpsKey)
+	} else {
+		jumps, err := json.Marshal(folderJumpsDoc{Jumps: m.FolderJumps, Inherit: m.Inherit})
+		if err != nil {
+			return fmt.Errorf("encode folder jump hosts: %w", err)
+		}
+		doc[folderJumpsKey] = jumps
+	}
 
 	out, err := json.MarshalIndent(doc, "", "  ")
 	if err != nil {

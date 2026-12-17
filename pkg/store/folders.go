@@ -7,6 +7,7 @@ package store
 
 import (
 	"fmt"
+	"regexp"
 	"sort"
 	"strings"
 )
@@ -243,11 +244,11 @@ func (s *Store) SetFolderProxyJump(name, jump string) error {
 		return fmt.Errorf("folder jump host: no such folder %q", name)
 	}
 	jump = strings.TrimSpace(jump)
-	if strings.ContainsAny(jump, " \t\r\n") {
-		return fmt.Errorf("folder jump host can't contain spaces")
-	}
 	if strings.EqualFold(jump, "none") {
 		jump = ""
+	}
+	if err := ValidateJump(jump); jump != "" && err != nil {
+		return err
 	}
 	if jump == "" {
 		delete(s.meta.FolderJumps, name)
@@ -299,6 +300,56 @@ func (s *Store) folderBlocks() []folderBlock {
 		}
 	}
 	return out
+}
+
+// jumpPattern is one [user@]host[:port], host bracketed when it is an IPv6 literal. Nothing ssh
+// would read as a comment, a quote, an option or a second hop: the value is written into
+// hop.config, which ~/.ssh/config includes, so one bad value would break ssh for every host.
+var jumpPattern = regexp.MustCompile(`^(?:[A-Za-z0-9._][A-Za-z0-9._+-]*@)?(?:[A-Za-z0-9_][A-Za-z0-9._-]*|\[[0-9A-Fa-f:.%A-Za-z]+\])(?::[0-9]{1,5})?$`)
+
+// ValidateJump reports whether v is a single jump host, [user@]host[:port], fit for a folder.
+// A chain (a,b) is refused: hop dials only the first hop, ssh all of them.
+func ValidateJump(v string) error {
+	if strings.Contains(v, ",") {
+		return fmt.Errorf("folder jump host must be a single host, not a chain")
+	}
+	if !jumpPattern.MatchString(v) {
+		return fmt.Errorf("folder jump host must look like host, user@host or host:port")
+	}
+	return nil
+}
+
+// replaceJumpHost swaps the host part of a single-hop jump value, keeping user and port.
+func replaceJumpHost(v, host string) string {
+	user, rest := "", v
+	if i := strings.LastIndexByte(rest, '@'); i >= 0 {
+		user, rest = rest[:i+1], rest[i+1:]
+	}
+	port := ""
+	if strings.HasPrefix(rest, "[") {
+		if end := strings.IndexByte(rest, ']'); end >= 0 {
+			port = rest[end+1:]
+		}
+	} else if i := strings.LastIndexByte(rest, ':'); i >= 0 && !strings.Contains(rest[:i], ":") {
+		port = rest[i:]
+	}
+	return user + host + port
+}
+
+// healInherited undoes what a build from before folder jump hosts did to a host that inherited
+// one: it read the folder's block as the host's own ProxyJump and wrote it back. A host the last
+// write recorded as inheriting, still in its folder with the folder's exact value, inherits
+// again. Callers hold s.mu.
+func (s *Store) healInherited() {
+	for _, alias := range s.meta.Inherit {
+		h := s.find(alias)
+		if h == nil || h.ProxyJump == "" {
+			continue
+		}
+		if jump := s.folderJumpFor(*h); jump != "" && strings.TrimSpace(h.ProxyJump) == jump {
+			h.ProxyJump = ""
+		}
+	}
 }
 
 // jumpHostName is the host part of a ProxyJump value: the first hop of a chain, without user
