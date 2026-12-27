@@ -4,6 +4,12 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project
 follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## 0.18.1 - 2026-12-27
+
+### Added
+
+- hop is now licensed under the MIT License
+
 ## 0.18.0 - 2026-12-17
 
 ### Added
