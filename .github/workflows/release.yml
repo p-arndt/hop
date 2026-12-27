@@ -14,3 +14,5 @@ jobs:
       binary: hop
       test-os: '["ubuntu-latest", "macos-latest", "windows-latest"]'
       changelog: git-cliff
+      # MIT requires the license text to travel with every copy.
+      archive-extra-files: LICENSE
