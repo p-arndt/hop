@@ -35,6 +35,7 @@ func TestInstallersMatchReleaseAssetNames(t *testing.T) {
 	wf := read(t, "../.github/workflows/release.yml")
 	contains(t, "release.yml", wf, "uses: p-arndt/.github/.github/workflows/go-release.yml@v1", "the shared workflow defines the asset names")
 	contains(t, "release.yml", wf, "binary: hop", "asset names are prefixed with the binary name")
+	contains(t, "release.yml", wf, "archive-extra-files: LICENSE", "the license has to ship with the binary")
 	if strings.Contains(wf, "artifact-style: raw") {
 		t.Error("release.yml sets artifact-style: raw; the installers expect archives")
 	}
