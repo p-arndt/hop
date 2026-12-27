@@ -160,6 +160,10 @@ The same thing, prettier and searchable, is at
 [pkg/sftp](https://github.com/pkg/sftp) ·
 [sahilm/fuzzy](https://github.com/sahilm/fuzzy) · [skeema/knownhosts](https://github.com/skeema/knownhosts)
 
+## 📄 License
+
+[MIT](LICENSE)
+
 <div align="center">
 <sub>Made for people with too many servers and not enough terminals.</sub>
 </div>
