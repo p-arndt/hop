@@ -811,6 +811,10 @@ The living version, with far more detail on each item, is [TODO.md](TODO.md).
 [pkg/sftp](https://github.com/pkg/sftp) ·
 [sahilm/fuzzy](https://github.com/sahilm/fuzzy) · [skeema/knownhosts](https://github.com/skeema/knownhosts)
 
+## 📄 License
+
+[MIT](LICENSE)
+
 <div align="center">
 <sub>Made for people with too many servers and not enough terminals.</sub>
 </div>
